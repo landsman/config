@@ -1,7 +1,7 @@
 -- Rex, the terminal multiplexer. Empty on purpose: Rex's defaults are kept.
 --
 -- Migrated from tmux and Ghostty, and neither binds a key. What they set and
--- Rex cannot: tmux's vi copy mode, Ghostty's ssh-env, opacity and blur. The
--- theme is imported once by hand, Settings > Theme > Import.
+-- Rex cannot: tmux's vi copy mode, Ghostty's ssh-env, opacity and blur. Theme,
+-- font and layout live in Rex's Settings, versioned in bin/macos/defaults.sh.
 --
 -- cmd+k stays Rex's session picker, not "clear" as in Ghostty and iTerm2.
