@@ -26,11 +26,16 @@ if [ -n "${CHROME_EXTERNAL_EXTENSIONS:-}" ]; then
 	sudo=
 fi
 
-# Every id is checked before anything is written, so a typo leaves no half-applied list.
+# Each line starts with a Web Store URL, short or with the store's slug; the id
+# is its last segment. Every line is checked before anything is written, so a
+# typo leaves no half-applied list.
+store=https://chromewebstore.google.com/detail/
 ids=()
-while read -r id _; do
-	case "$id" in "" | "#"*) continue ;; esac
-	[[ "$id" =~ ^[a-p]{32}$ ]] || { echo "not a Chrome extension id: $id" >&2; exit 1; }
+while read -r url _; do
+	case "$url" in "" | "#"*) continue ;; esac
+	id=${url##*/}
+	[[ "$url" == "$store"* && "$id" =~ ^[a-p]{32}$ ]] ||
+		{ echo "not a Chrome Web Store URL: $url" >&2; exit 1; }
 	ids+=("$id")
 done <"$list"
 

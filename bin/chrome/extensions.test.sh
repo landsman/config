@@ -19,11 +19,16 @@ check() {  # check <behaviour> <expected> <actual>
 
 export CHROME_EXTERNAL_EXTENSIONS="$tmp/out"
 keepa=neebplgakaahbhdphmkckjjcegoiijjo
-printf '# a comment\n\n%s  Keepa\n' "$keepa" >"$tmp/list"
+onepassword=aeblfdkhhhdcdjpifhhbdiojplfjncoa
+store=https://chromewebstore.google.com/detail
+# The second URL keeps the store's slug, the way the address bar shows it.
+printf '# a comment\n\n%s/%s  Keepa\n%s/1password/%s  1Password\n' \
+	"$store" "$keepa" "$store" "$onepassword" >"$tmp/list"
 
 describe_expected_use() {
 	CHROME_EXTENSIONS_LIST="$tmp/list" "$script" >/dev/null
-	check "one file per id, comments and blanks skipped" "$keepa.json" "$(ls "$tmp/out")"
+	check "one file per URL, short or slugged, comments and blanks skipped" \
+		"$onepassword.json $keepa.json" "$(cd "$tmp/out" && echo *)"
 	check "the file points Chrome at the Web Store" 'https://clients2.google.com/service/update2/crx' \
 		"$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["external_update_url"])' "$tmp/out/$keepa.json")"
 	before=$(cat "$tmp/out/$keepa.json")
@@ -35,13 +40,18 @@ describe_expected_use() {
 
 describe_bad_input() {
 	rm -rf "$tmp/out"
-	printf '%s  Keepa\nhttps://chromewebstore.google.com/detail/x  pasted a URL\n' "$keepa" >"$tmp/bad"
-	set +e
-	out=$(CHROME_EXTENSIONS_LIST="$tmp/bad" "$script" 2>&1); status=$?
-	set -e
-	check "a line that is not an id refuses" '1' "$status"
-	check "and names it" '1' "$(grep -c 'not a Chrome extension id' <<<"$out")"
-	check "before writing any of the list" 'no' "$([ -e "$tmp/out" ] && echo yes || echo no)"
+	refuses() {  # refuses <behaviour> <bad line>
+		printf '%s/%s  Keepa\n%s  bad\n' "$store" "$keepa" "$2" >"$tmp/bad"
+		set +e
+		out=$(CHROME_EXTENSIONS_LIST="$tmp/bad" "$script" 2>&1); status=$?
+		set -e
+		check "$1 refuses" '1' "$status"
+		check "  and names the line" '1' "$(grep -c 'not a Chrome Web Store URL' <<<"$out")"
+		check "  before writing any of the list" 'no' "$([ -e "$tmp/out" ] && echo yes || echo no)"
+	}
+	refuses "a bare id, the old format" "$keepa"
+	refuses "a store URL with no id" "$store/x"
+	refuses "an id on another site" "https://example.com/detail/$keepa"
 }
 
 describe_expected_use

@@ -1,5 +1,5 @@
 # Chrome extensions offered on every machine, applied by `make chrome-extensions`.
-# One per line: the id, then a name and its Chrome Web Store page for the reader.
+# One per line: its Chrome Web Store URL, then a name for the reader.
 #
 # Left out on purpose:
 #   Claude in Chrome, it belongs to the ai-e2e instance only, see shared/.agents/caveats/browser-automation.md
@@ -7,46 +7,46 @@
 #   Google Analytics Debugger, deprecated by its author
 
 # Passwords
-aeblfdkhhhdcdjpifhhbdiojplfjncoa  1Password, the desktop app is in the Brewfile, https://chromewebstore.google.com/detail/aeblfdkhhhdcdjpifhhbdiojplfjncoa
-gejiddohjgogedgjnonbofjigllpkmbf  1Password Nightly, https://chromewebstore.google.com/detail/gejiddohjgogedgjnonbofjigllpkmbf
+https://chromewebstore.google.com/detail/aeblfdkhhhdcdjpifhhbdiojplfjncoa  1Password, the desktop app is in the Brewfile
+https://chromewebstore.google.com/detail/gejiddohjgogedgjnonbofjigllpkmbf  1Password Nightly
 
 # Writing and reading
-kbfnbcaeplbcioakkpcpgfkobkghlhen  Grammarly, https://chromewebstore.google.com/detail/kbfnbcaeplbcioakkpcpgfkobkghlhen
-lodbfhdipoipcjmlebjbgmmgekckhpfb  Harper, private grammar checker, https://chromewebstore.google.com/detail/lodbfhdipoipcjmlebjbgmmgekckhpfb
-jnmcpmfimecibicbojhopfkcbmkafhee  Readeck, https://chromewebstore.google.com/detail/jnmcpmfimecibicbojhopfkcbmkafhee
-alncdjedloppbablonallfbkeiknmkdi  Dark Mode, Night Eye, https://chromewebstore.google.com/detail/alncdjedloppbablonallfbkeiknmkdi
-ghbmnnjooekpmoecnnnilnnbdlolhkhi  Google Docs Offline, https://chromewebstore.google.com/detail/ghbmnnjooekpmoecnnnilnnbdlolhkhi
+https://chromewebstore.google.com/detail/kbfnbcaeplbcioakkpcpgfkobkghlhen  Grammarly
+https://chromewebstore.google.com/detail/lodbfhdipoipcjmlebjbgmmgekckhpfb  Harper, private grammar checker
+https://chromewebstore.google.com/detail/jnmcpmfimecibicbojhopfkcbmkafhee  Readeck
+https://chromewebstore.google.com/detail/alncdjedloppbablonallfbkeiknmkdi  Dark Mode, Night Eye
+https://chromewebstore.google.com/detail/ghbmnnjooekpmoecnnnilnnbdlolhkhi  Google Docs Offline
 
 # Web development
-fmkadmapgofadopljbjfkapdkoienihi  React Developer Tools, https://chromewebstore.google.com/detail/fmkadmapgofadopljbjfkapdkoienihi
-oddhnidmicpefilikhgeagedibnefkcf  React Context DevTool, https://chromewebstore.google.com/detail/oddhnidmicpefilikhgeagedibnefkcf
-bcjindcccaagfpapjjmafapmmgkkhgoa  JSON Formatter, https://chromewebstore.google.com/detail/bcjindcccaagfpapjjmafapmmgkkhgoa
-kbnfbcpkiaganjpcanopcgeoehkleeck  Cookie Manager, https://chromewebstore.google.com/detail/kbnfbcpkiaganjpcanopcgeoehkleeck
-gppongmhjkpfnbhagpmjfkannfbllamg  Wappalyzer, https://chromewebstore.google.com/detail/gppongmhjkpfnbhagpmjfkannfbllamg
-jabopobgcpjmedljpbcaablpmlmfcogm  WhatFont, https://chromewebstore.google.com/detail/jabopobgcpjmedljpbcaablpmlmfcogm
-nnpljppamoaalgkieeciijbcccohlpoh  Link Redirect Trace, https://chromewebstore.google.com/detail/nnpljppamoaalgkieeciijbcccohlpoh
-kejbdjndbnbjgmefkgdddjlbokphdefk  Tag Assistant, https://chromewebstore.google.com/detail/kejbdjndbnbjgmefkgdddjlbokphdefk
-fdgfkebogiimcoedlicjlajpkdmockpc  Meta Ads Data Advisor, https://chromewebstore.google.com/detail/fdgfkebogiimcoedlicjlajpkdmockpc
-lclohacjbfchomeeopaffkedfnbjicdn  Syntax Highlighter for Azure DevOps, https://chromewebstore.google.com/detail/lclohacjbfchomeeopaffkedfnbjicdn
+https://chromewebstore.google.com/detail/fmkadmapgofadopljbjfkapdkoienihi  React Developer Tools
+https://chromewebstore.google.com/detail/oddhnidmicpefilikhgeagedibnefkcf  React Context DevTool
+https://chromewebstore.google.com/detail/bcjindcccaagfpapjjmafapmmgkkhgoa  JSON Formatter
+https://chromewebstore.google.com/detail/kbnfbcpkiaganjpcanopcgeoehkleeck  Cookie Manager
+https://chromewebstore.google.com/detail/gppongmhjkpfnbhagpmjfkannfbllamg  Wappalyzer
+https://chromewebstore.google.com/detail/jabopobgcpjmedljpbcaablpmlmfcogm  WhatFont
+https://chromewebstore.google.com/detail/nnpljppamoaalgkieeciijbcccohlpoh  Link Redirect Trace
+https://chromewebstore.google.com/detail/kejbdjndbnbjgmefkgdddjlbokphdefk  Tag Assistant
+https://chromewebstore.google.com/detail/fdgfkebogiimcoedlicjlajpkdmockpc  Meta Ads Data Advisor
+https://chromewebstore.google.com/detail/lclohacjbfchomeeopaffkedfnbjicdn  Syntax Highlighter for Azure DevOps
 
 # Design and screen
-ldnheaepmnmbjjjahokphckbpgciiaed  html.to.design, website to Figma, https://chromewebstore.google.com/detail/ldnheaepmnmbjjjahokphckbpgciiaed
-glpanohoedaffcnogfenhacnofnlggfc  PostSpark, screenshot editor, https://chromewebstore.google.com/detail/glpanohoedaffcnogfenhacnofnlggfc
-liecbddmkiiihnedobmlmillhodjkdmb  Loom, https://chromewebstore.google.com/detail/liecbddmkiiihnedobmlmillhodjkdmb
-inomeogfingihgjfjlpeplalcfajhgai  Chrome Remote Desktop, https://chromewebstore.google.com/detail/inomeogfingihgjfjlpeplalcfajhgai
+https://chromewebstore.google.com/detail/ldnheaepmnmbjjjahokphckbpgciiaed  html.to.design, website to Figma
+https://chromewebstore.google.com/detail/glpanohoedaffcnogfenhacnofnlggfc  PostSpark, screenshot editor
+https://chromewebstore.google.com/detail/liecbddmkiiihnedobmlmillhodjkdmb  Loom
+https://chromewebstore.google.com/detail/inomeogfingihgjfjlpeplalcfajhgai  Chrome Remote Desktop
 
 # Video and music
-hkgfoiooedgoejojocmhlaklaeopbecg  Picture-in-Picture, by Google, https://chromewebstore.google.com/detail/hkgfoiooedgoejojocmhlaklaeopbecg
-ladkmpkpnkooecmndbadcdkpjkmbkdpa  Picture in Picture, floating player, https://chromewebstore.google.com/detail/ladkmpkpnkooecmndbadcdkpjkmbkdpa
-looepbdllpjgdmkpdcdffhdbmpbcfekj  Live Stream Downloader, https://chromewebstore.google.com/detail/looepbdllpjgdmkpdcdffhdbmpbcfekj
-hhinaapppaileiechjoiifaancjggfjm  Web Scrobbler, https://chromewebstore.google.com/detail/hhinaapppaileiechjoiifaancjggfjm
+https://chromewebstore.google.com/detail/hkgfoiooedgoejojocmhlaklaeopbecg  Picture-in-Picture, by Google
+https://chromewebstore.google.com/detail/ladkmpkpnkooecmndbadcdkpjkmbkdpa  Picture in Picture, floating player
+https://chromewebstore.google.com/detail/looepbdllpjgdmkpdcdffhdbmpbcfekj  Live Stream Downloader
+https://chromewebstore.google.com/detail/hhinaapppaileiechjoiifaancjggfjm  Web Scrobbler
 
 # Shopping
-neebplgakaahbhdphmkckjjcegoiijjo  Keepa, Amazon price history, https://chromewebstore.google.com/detail/neebplgakaahbhdphmkckjjcegoiijjo
-plmlonggbfebcjelncogcnclagkmkikk  Hlídač Shopů, Czech e-shop price history, https://chromewebstore.google.com/detail/plmlonggbfebcjelncogcnclagkmkikk
-demmhannmmjonjhljnboiplknabfamod  Currency Conversion, https://chromewebstore.google.com/detail/demmhannmmjonjhljnboiplknabfamod
-clohebmgoccabpjpbddkffcffamogimd  Rohlik Enhanced, Nutri-Score on rohlik.cz, https://chromewebstore.google.com/detail/clohebmgoccabpjpbddkffcffamogimd
+https://chromewebstore.google.com/detail/neebplgakaahbhdphmkckjjcegoiijjo  Keepa, Amazon price history
+https://chromewebstore.google.com/detail/plmlonggbfebcjelncogcnclagkmkikk  Hlídač Shopů, Czech e-shop price history
+https://chromewebstore.google.com/detail/demmhannmmjonjhljnboiplknabfamod  Currency Conversion
+https://chromewebstore.google.com/detail/clohebmgoccabpjpbddkffcffamogimd  Rohlik Enhanced, Nutri-Score on rohlik.cz
 
 # Focus and tabs
-pganeibhckoanndahmnfggfoeofncnii  Cold Turkey Blocker, https://chromewebstore.google.com/detail/pganeibhckoanndahmnfggfoeofncnii
-pkklffjkfmhpoiepobbldnadjflciinb  Simple New Tab URL, https://chromewebstore.google.com/detail/pkklffjkfmhpoiepobbldnadjflciinb
+https://chromewebstore.google.com/detail/pganeibhckoanndahmnfggfoeofncnii  Cold Turkey Blocker
+https://chromewebstore.google.com/detail/pkklffjkfmhpoiepobbldnadjflciinb  Simple New Tab URL
