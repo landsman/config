@@ -5,4 +5,6 @@ Description=Pull the repos in the config repo's bin/git/auto-pull.conf
 
 [Service]
 Type=oneshot
+# A oneshot has no start timeout, and one stuck fetch would stop the timer for good.
+TimeoutStartSec=4min
 ExecStart=%h/projects/landsman/config/bin/git/auto-pull.sh

@@ -11,6 +11,7 @@ and skills my coding agents load.
 - [Vulnerable dependencies](docs/vulnerable-dependencies.md) — the lockfile scan and Dependabot's security settings
 - [Development tools](docs/dev-tools.md) — JetBrains, Zed, Ghostty, tmux, television, mise: where each config lives and why
 - [Call recording and transcripts](bin/calls/README.md) — `make record`, its Calendar event, a transcript made on the Mac with the voices told apart, filed in the brain
+- [Auto-pull](bin/git/auto-pull.sh): `make auto-pull` resets this checkout onto `main` every 5 minutes, keeping local changes in `git stash list`; turn it on on a new machine after `make stow`
 - [Coding agents](.docs-llm/README.md) — what of the agent config is tracked, MCP servers, how the rules reach each harness
 
 Machines and platforms:

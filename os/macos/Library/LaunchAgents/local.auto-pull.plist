@@ -8,8 +8,10 @@
   It runs the script from the config checkout itself, so a change to the
   script arrives with the pull that brings it.
 
-  ponytail: append-only log, no rotation. It only gets a line when a repo moved
-  or was skipped, which is a few a day.
+  ponytail: append-only log, no rotation. A quiet run writes nothing, but a
+  skip or a failed fetch writes a line on every run, up to 288 a day while the
+  checkout sits on a branch or the laptop is offline. Rotate it, or make those
+  lines once-only, when the file gets in the way.
 -->
 <plist version="1.0">
 <dict>

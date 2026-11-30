@@ -954,17 +954,17 @@ git-config-test: ## check .gitconfig parses and is tab-indented
 git-config-format: ## reindent .gitconfig with tabs
 	sed -i -E 's/^[[:space:]]+/\t/' .gitconfig
 
+##@ Auto-pull
+#
+# Every 5 minutes, the repos in bin/git/auto-pull.conf are fetched and reset onto
+# their remote; what it keeps and what it skips is in bin/git/auto-pull.sh.
+#
+
 .PHONY: auto-pull auto-pull-off
 auto-pull: ## pull the repos in bin/git/auto-pull.conf every 5 minutes, resetting local changes (after stow)
-	@# The job files are stowed, so this only loads them: launchd's agent on
-	@# macOS, the systemd user timer on Linux. bootout first, so a re-run picks
-	@# up a changed plist.
-	@if [ "$$(uname -s)" = Darwin ]; then launchctl bootout gui/$$(id -u)/local.auto-pull 2>/dev/null; \
-		launchctl bootstrap gui/$$(id -u) "$$HOME/Library/LaunchAgents/local.auto-pull.plist" && echo "log: ~/Library/Logs/auto-pull.log"; \
-	else systemctl --user daemon-reload && systemctl --user enable --now auto-pull.timer && echo "log: journalctl --user -u auto-pull"; fi
+	@bin/git/auto-pull.sh on
 
-auto-pull-off: ## stop pulling every 5 minutes
-	@if [ "$$(uname -s)" = Darwin ]; then launchctl bootout gui/$$(id -u)/local.auto-pull 2>/dev/null || true; \
-	else systemctl --user disable --now auto-pull.timer; fi
+auto-pull-off: ## pause that, until make auto-pull, a reboot included
+	@bin/git/auto-pull.sh off
 
 .DEFAULT_GOAL := help
