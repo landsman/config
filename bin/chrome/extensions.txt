@@ -1,0 +1,32 @@
+# Chrome extensions offered on every machine, applied by `make chrome-extensions`.
+# One per line: its Chrome Web Store URL, then a name for the reader.
+# The ones I use, switched on or kept for a debugging session.
+
+# Passwords
+https://chromewebstore.google.com/detail/aeblfdkhhhdcdjpifhhbdiojplfjncoa  1Password, the desktop app is in the Brewfile
+
+# Writing and reading
+https://chromewebstore.google.com/detail/lodbfhdipoipcjmlebjbgmmgekckhpfb  Harper, private grammar checker
+https://chromewebstore.google.com/detail/jnmcpmfimecibicbojhopfkcbmkafhee  Readeck
+
+# Web development
+https://chromewebstore.google.com/detail/bcjindcccaagfpapjjmafapmmgkkhgoa  JSON Formatter
+https://chromewebstore.google.com/detail/gppongmhjkpfnbhagpmjfkannfbllamg  Wappalyzer
+https://chromewebstore.google.com/detail/lclohacjbfchomeeopaffkedfnbjicdn  Syntax Highlighter for Azure DevOps
+https://chromewebstore.google.com/detail/fmkadmapgofadopljbjfkapdkoienihi  React Developer Tools
+https://chromewebstore.google.com/detail/oddhnidmicpefilikhgeagedibnefkcf  React Context DevTool
+https://chromewebstore.google.com/detail/kejbdjndbnbjgmefkgdddjlbokphdefk  Tag Assistant
+https://chromewebstore.google.com/detail/jabopobgcpjmedljpbcaablpmlmfcogm  WhatFont
+
+# Design
+https://chromewebstore.google.com/detail/ldnheaepmnmbjjjahokphckbpgciiaed  html.to.design, website to Figma
+
+# Video
+https://chromewebstore.google.com/detail/ladkmpkpnkooecmndbadcdkpjkmbkdpa  Picture in Picture, floating player
+
+# Shopping
+https://chromewebstore.google.com/detail/neebplgakaahbhdphmkckjjcegoiijjo  Keepa, Amazon price history
+https://chromewebstore.google.com/detail/plmlonggbfebcjelncogcnclagkmkikk  Hlídač Shopů, Czech e-shop price history
+
+# Tabs
+https://chromewebstore.google.com/detail/pkklffjkfmhpoiepobbldnadjflciinb  Simple New Tab URL
