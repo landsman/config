@@ -51,7 +51,7 @@ check "menu bar keys survive their spaces" '4' \
 	"$(grep -c "^com.apple.controlcenter NSStatusItem Preferred Position " <<<"$pairs")"
 
 # Cheap sanity that the list is still the list, not an empty loop.
-check "writes every domain" '15' "$(cut -d' ' -f1 <<<"$pairs" | sort -u | wc -l | tr -d ' ')"
+check "writes every domain" '16' "$(cut -d' ' -f1 <<<"$pairs" | sort -u | wc -l | tr -d ' ')"
 
 [ "$fails" -eq 0 ] || { echo "$fails failed"; exit 1; }
 echo "all passed"

@@ -267,6 +267,32 @@ else
 	defaults import com.apple.symbolichotkeys "$hotkeys"
 fi
 
+#
+# Rex — what Settings sets, which init.lua cannot
+#
+# The keys under Workspace.* are the Appearance and Workspace panes. Left out on
+# purpose: window frames, the last focused session, agent activity and the
+# server's cached socket, all of them state Rex rewrites by itself. Rex reads
+# these at launch and is not restarted here, because that ends every session.
+w com.superlogical.rex Workspace.darkThemeID       -string merino-dark
+w com.superlogical.rex Workspace.lightThemeID      -string merino-light
+w com.superlogical.rex Workspace.terminalFontName  -string "JetBrainsMonoNL Nerd Font Mono"
+w com.superlogical.rex Workspace.terminalFontPointSize -float 13
+w com.superlogical.rex Workspace.tabStyle          -string vertical
+w com.superlogical.rex Workspace.tabBarEdge        -string bottom
+w com.superlogical.rex Workspace.tabIconTintMode   -string off
+w com.superlogical.rex Workspace.sidebarPosition   -string left
+w com.superlogical.rex Workspace.sidebarCollapsed  -bool false
+w com.superlogical.rex Workspace.sidebarShowsActivity   -bool false
+w com.superlogical.rex Workspace.sidebarShowsNavigation -bool false
+w com.superlogical.rex Workspace.sidebarTextPointSize   -float 14
+w com.superlogical.rex Workspace.paneDensity       -string comfortable
+w com.superlogical.rex Workspace.inactivePaneFadeMode -string both
+w com.superlogical.rex Workspace.usesStandardInactiveWindowPaneStyles -bool true
+w com.superlogical.rex Workspace.activityGrouping  -string priority
+w com.superlogical.rex Workspace.appIconVisibility -string dockOnly
+w com.superlogical.rex rex.agents.names-sessions   -bool true
+
 [ -n "$DRY_RUN" ] && exit 0
 
 # Otty: "Don't Show Again" on its Claude Code integration prompt. The hooks are
@@ -294,4 +320,4 @@ killall Dock Finder SystemUIServer ControlCenter 2>/dev/null || true
 # Apple moves it, the settings are still written and a logout still applies them.
 /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2>/dev/null || true
 
-echo "$written settings written (menu bar, Dock, Finder, Mail sender, trackpad, formats, privacy, Spotlight results) plus the keyboard shortcuts from $(basename "$hotkeys"); Dock, Finder, the menu bar and Control Center restarted, so nothing here waits for a logout"
+echo "$written settings written (menu bar, Dock, Finder, Mail sender, trackpad, formats, privacy, Spotlight results, Rex) plus the keyboard shortcuts from $(basename "$hotkeys"); Dock, Finder, the menu bar and Control Center restarted, so nothing here waits for a logout"

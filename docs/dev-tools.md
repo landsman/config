@@ -10,6 +10,7 @@ binaries come from the [Brewfile](../Brewfile).
 | Zed | [`shared/.config/zed/settings.json`](../shared/.config/zed/settings.json) | See [below](#zed) |
 | Ghostty | [`shared/.config/ghostty/config`](../shared/.config/ghostty/config) | One host can override it through an optional include, see [AGENTS.md](../AGENTS.md#a-one-machine-setting-stays-off-the-shared-config) |
 | tmux | [`shared/.config/tmux/tmux.conf`](../shared/.config/tmux/tmux.conf) | vi keys, nothing else |
+| Rex | [`shared/.config/rex/init.lua`](../shared/.config/rex/init.lua) | Rex's default keys, cmd+k included; its Claude Code session hook is in `shared/.claude/settings.json` |
 | television | [`shared/.config/television/config.toml`](../shared/.config/television/config.toml) | Only the keys that differ from tv's defaults; Ctrl-R stays hstr's |
 | mise | [`shared/.config/mise/config.toml`](../shared/.config/mise/config.toml) | Global tools for a directory without its own `mise.toml`; Rust lives here, not in the Brewfile |
 | Coding agents | [`.docs-llm/`](../.docs-llm/README.md) | Claude Code, opencode, Codex, Zed, Gemini — MCP servers, and where the files each one loads live |

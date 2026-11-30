@@ -1,7 +1,9 @@
 name: windows
 
 # Its own workflow so it can be filtered by path: only what apply.ps1 reads
-# reaches a Windows machine, os/windows and the shared/ it links. The hooks in
+# reaches a Windows machine, os/windows and the two shared/ folders it links.
+# The rest of shared/ (.config, .codex, .gradle) is stowed on macOS and Linux
+# only, so a Rex or Ghostty change does not start a Windows runner. The hooks in
 # bin/agents/ and their bin/lib/bun/ run there too, under Git Bash, but a change
 # to them runs Windows only through workflow_dispatch: they are checked on Linux
 # in ci.yml, and a Windows-only break in one would surface on the T480. A
@@ -11,11 +13,14 @@ on:
   pull_request:
     paths:
       - os/windows/**
-      - shared/**
+      - shared/.agents/**
+      - shared/.claude/**
       - .gitattributes
       - .github/workflows/windows.yml
       # Rules and skills under shared/ are prose; editing one cannot break apply.ps1.
       - '!**.md'
+      # Linked whole and never read by the job, so what is inside cannot break it.
+      - '!shared/.claude/settings.json'
   workflow_dispatch:
 
 # A new push supersedes the run still checking the old commit.
