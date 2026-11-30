@@ -1,6 +1,6 @@
 # Chrome extensions offered on every machine, applied by `make chrome-extensions`.
 # One per line: its Chrome Web Store URL, then a name for the reader.
-# Only the ones switched on in my Chrome; one I installed but keep off is not here.
+# The ones I use, switched on or kept for a debugging session.
 
 # Passwords
 https://chromewebstore.google.com/detail/aeblfdkhhhdcdjpifhhbdiojplfjncoa  1Password, the desktop app is in the Brewfile
@@ -13,6 +13,13 @@ https://chromewebstore.google.com/detail/jnmcpmfimecibicbojhopfkcbmkafhee  Reade
 https://chromewebstore.google.com/detail/bcjindcccaagfpapjjmafapmmgkkhgoa  JSON Formatter
 https://chromewebstore.google.com/detail/gppongmhjkpfnbhagpmjfkannfbllamg  Wappalyzer
 https://chromewebstore.google.com/detail/lclohacjbfchomeeopaffkedfnbjicdn  Syntax Highlighter for Azure DevOps
+https://chromewebstore.google.com/detail/fmkadmapgofadopljbjfkapdkoienihi  React Developer Tools
+https://chromewebstore.google.com/detail/oddhnidmicpefilikhgeagedibnefkcf  React Context DevTool
+https://chromewebstore.google.com/detail/kejbdjndbnbjgmefkgdddjlbokphdefk  Tag Assistant
+https://chromewebstore.google.com/detail/jabopobgcpjmedljpbcaablpmlmfcogm  WhatFont
+
+# Design
+https://chromewebstore.google.com/detail/ldnheaepmnmbjjjahokphckbpgciiaed  html.to.design, website to Figma
 
 # Video
 https://chromewebstore.google.com/detail/ladkmpkpnkooecmndbadcdkpjkmbkdpa  Picture in Picture, floating player
