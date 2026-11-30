@@ -1,0 +1,8 @@
+# Pulls the repos in bin/git/auto-pull.conf; started by auto-pull.timer, turned
+# on by `make auto-pull`. Its output is in `journalctl --user -u auto-pull`.
+[Unit]
+Description=Pull the repos in the config repo's bin/git/auto-pull.conf
+
+[Service]
+Type=oneshot
+ExecStart=%h/projects/landsman/config/bin/git/auto-pull.sh

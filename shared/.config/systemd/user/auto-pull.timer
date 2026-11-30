@@ -1,0 +1,11 @@
+# Every 5 minutes, the Linux half of os/macos/Library/LaunchAgents/local.auto-pull.plist.
+# Stowed on macOS too, where nothing reads it.
+[Unit]
+Description=Pull the config repo every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Pulls the repos in bin/git/auto-pull.conf every 5 minutes; what it resets and
+  what it leaves alone is in the script. `make auto-pull` loads it, and the
+  Linux half is shared/.config/systemd/user/auto-pull.timer.
+
+  It runs the script from the config checkout itself, so a change to the
+  script arrives with the pull that brings it.
+
+  ponytail: append-only log, no rotation. It only gets a line when a repo moved
+  or was skipped, which is a few a day.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.auto-pull</string>
+	<key>ProgramArguments</key>
+	<array>
+		<!-- Through sh: launchd expands neither $HOME nor ~ in a path. -->
+		<string>/bin/sh</string>
+		<string>-c</string>
+		<string>exec "$HOME/projects/landsman/config/bin/git/auto-pull.sh" &gt;&gt;"$HOME/Library/Logs/auto-pull.log" 2&gt;&amp;1</string>
+	</array>
+	<key>StartInterval</key>
+	<integer>300</integer>
+	<key>RunAtLoad</key>
+	<true/>
+</dict>
+</plist>
