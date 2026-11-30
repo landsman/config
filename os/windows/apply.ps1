@@ -170,27 +170,6 @@ foreach ($name in 'rules', 'skills') {
 }
 foreach ($path in $links.Keys) { Set-Link $path $links[$path] }
 
-Write-Host '== ssh'
-# Microsoft's OpenSSH Server, so Rex on the Mac reaches this machine as
-# ssh://<user>@<host>, the way Rex's docs recommend for Windows.
-if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) {
-    # The CI image is Windows Server, where adding the capability is slow and
-    # proves nothing about the T480.
-    Write-Host '   skipped, not a client edition of Windows'
-} else {
-    if ((Get-WindowsCapability -Online -Name 'OpenSSH.Server*').State -ne 'Installed') {
-        Add-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0' | Out-Null
-    }
-    Set-Service sshd -StartupType Automatic
-    Start-Service sshd  # its first start creates C:\ProgramData\ssh
-    # An administrator's keys are read from here, not ~\.ssh, and only while
-    # nobody but Administrators and SYSTEM can change the file.
-    $keys = 'C:\ProgramData\ssh\administrators_authorized_keys'
-    Copy-Item (Join-Path $PSScriptRoot 'authorized_keys') $keys -Force
-    Invoke-Native icacls.exe $keys, '/inheritance:r', '/grant', 'Administrators:F', '/grant', 'SYSTEM:F'
-    Write-Host "   sshd running, keys from authorized_keys"
-}
-
 Write-Host '== apps'
 # Last, because it is the slow, network-bound step: power and policy are in
 # place even if a download fails. One failed app does not stop the rest.
@@ -244,6 +223,78 @@ if (Get-Command npx -ErrorAction SilentlyContinue) {
     $failed += 'playwright chromium (no npx, Node did not install)'
 }
 
+Write-Host '== ssh'
+# Microsoft's OpenSSH Server, so Rex on the Mac reaches this machine as
+# ssh://<user>@<host>, the way Rex's docs recommend for Windows. After the apps,
+# because the firewall rule names the Tailscale adapter. A failure here is
+# reported at the end like a failed app, not left to stop the run.
+if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) {
+    # The CI image is Windows Server, where adding the capability is slow and
+    # proves nothing about the T480.
+    Write-Host '   skipped, not a client edition of Windows'
+} else {
+    try {
+        $capability = 'OpenSSH.Server~~~~0.0.1.0'
+        if ((Get-WindowsCapability -Online -Name $capability).State -ne 'Installed') {
+            Add-WindowsCapability -Online -Name $capability | Out-Null
+        }
+        $sshDir = 'C:\ProgramData\ssh'
+        New-Item -ItemType Directory -Force $sshDir | Out-Null
+
+        # Locked down before sshd first starts, so it never runs with the
+        # defaults: password login on, and every user's own ~\.ssh trusted.
+        # sshd reads the keys only while nobody but Administrators and SYSTEM
+        # can change the file. SIDs, because the group names are localised,
+        # and /reset first, because Copy-Item keeps an existing file's ACL.
+        $keys = Join-Path $sshDir 'administrators_authorized_keys'
+        Copy-Item (Join-Path $PSScriptRoot 'authorized_keys') $keys -Force
+        Invoke-Native icacls.exe $keys, '/reset'
+        Invoke-Native icacls.exe $keys, '/setowner', '*S-1-5-32-544'
+        Invoke-Native icacls.exe $keys, '/inheritance:r', '/grant:r', '*S-1-5-32-544:F', '/grant:r', '*S-1-5-18:F'
+
+        $config = Join-Path $sshDir 'sshd_config'
+        $wanted = Get-Content -Raw (Join-Path $PSScriptRoot 'sshd_config')
+        $current = Get-Content -Raw $config -ErrorAction SilentlyContinue
+        $configChanged = $wanted -ne $current
+        if ($configChanged) {
+            # Written beside the real one, so it inherits the folder's ACL and an
+            # unelevated process cannot edit it, and checked before it replaces a
+            # working config. Not on the first run: -t needs the host keys, which
+            # sshd makes when it first starts.
+            $candidate = Join-Path $sshDir 'sshd_config.candidate'
+            Set-Content -Path $candidate -Value $wanted -NoNewline -Encoding ASCII
+            if (Test-Path (Join-Path $sshDir 'ssh_host_ed25519_key')) {
+                Invoke-Native "$env:WINDIR\System32\OpenSSH\sshd.exe" '-t', '-f', $candidate
+            }
+            Move-Item $candidate $config -Force
+        }
+
+        # Reachable over the tailnet only, whatever Windows calls the network
+        # it is on. The default rule opens port 22 to the whole local network.
+        Disable-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue
+        Remove-NetFirewallRule -Name 'sshd-tailnet' -ErrorAction SilentlyContinue
+        if (Get-NetAdapter -Name 'Tailscale' -ErrorAction SilentlyContinue) {
+            New-NetFirewallRule -Name 'sshd-tailnet' -DisplayName 'OpenSSH Server, tailnet only' `
+                -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow -Profile Any `
+                -InterfaceAlias 'Tailscale' -RemoteAddress '100.64.0.0/10', 'fd7a:115c:a1e0::/48' | Out-Null
+            Write-Host '   port 22 open on the Tailscale adapter only'
+        } else {
+            Write-Host '   port 22 closed: no Tailscale adapter yet, sign in to Tailscale and run this again'
+        }
+
+        Set-Service sshd -StartupType Automatic
+        if ((Get-Service sshd).Status -ne 'Running') {
+            Start-Service sshd
+        } elseif ($configChanged) {
+            Restart-Service sshd
+        }
+        Write-Host '   sshd running, key login only, keys from authorized_keys'
+    } catch {
+        Write-Host "      $($_.Exception.Message)"
+        $failed += 'sshd'
+    }
+}
+
 Write-Host '== rex'
 # Not in apps.txt: it comes from Rex's own winget source, whose address is
 # shown only to signed-in testers, so it cannot be written down here. Once that
@@ -269,4 +320,6 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ''
 if ($failed) { throw "could not install: $($failed -join ', ')" }
+
+if ($failed) { throw "could not set up: $($failed -join ', ')" }
 Write-Host 'Done. Restart once so the Windows Update policy and Smart App Control take effect.'

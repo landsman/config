@@ -35,6 +35,8 @@ swap `main` for the branch in the URL.
 | [`bootstrap.ps1`](bootstrap.ps1) | Git and the clone, for a machine that has neither, then `apply.ps1` |
 | [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, the SSH server, every app in `apps.txt`, the Claude Code upgrade, Playwright's Chromium, then Rex |
 | [`authorized_keys`](authorized_keys) | The SSH keys that may sign in, written over `C:\ProgramData\ssh\administrators_authorized_keys`. See [Rex from the Mac](#rex-from-the-mac) |
+| [`sshd_config`](sshd_config) | The SSH server's config: key login only, one keys file. See [Rex from the Mac](#rex-from-the-mac) |
+| [`sshd_config`](sshd_config) | The SSH server's config, key login only. See [Rex from the Mac](#rex-from-the-mac) |
 | [`apps.txt`](apps.txt) | The apps, as winget ids |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Windows, and what it costs to fix: Smart App Control, SmartScreen, `sh`, GRUB, first-run git and `gh` |
 | [`forgejo-mcp.ps1`](forgejo-mcp.ps1) | Registers the Forgejo MCP server on the Pi with Claude Code, with this device's sign-in client. Run by hand, not elevated |
@@ -76,15 +78,24 @@ its own build the first time it runs `npx playwright install chromium`.
 So Rex on the Mac can run and watch terminals on this Windows, as a host
 (`rex -S t480-windows ...`). The way in is SSH, which
 [Rex's docs](https://www.superlogical.com/rex/docs/windows/running) recommend
-for Windows: nothing new listens on the network but sshd, and the keys are the
-ones already in use. `apply.ps1` does the Windows half:
+for Windows; Rex itself listens only on a named pipe that just its owner can
+open. `apply.ps1` does the Windows half, and locks sshd down before it first
+starts:
 
-- **OpenSSH Server** installed, started, and set to start at boot.
+- **OpenSSH Server** installed and set to start at boot.
+- **Key login only**, from [`sshd_config`](sshd_config): no passwords, and one
+  keys file for every account instead of each user's own `~\.ssh`, which any
+  process running as that user could add a key to.
 - **The keys** from [`authorized_keys`](authorized_keys), written over
-  `C:\ProgramData\ssh\administrators_authorized_keys`: an administrator's
-  keys are read from there, not from `~\.ssh`, and only while just
-  Administrators and SYSTEM can change the file. A key added there by hand is
-  dropped on the next run; add it to the file in the repo instead.
+  `C:\ProgramData\ssh\administrators_authorized_keys` with the ACL sshd insists
+  on (Administrators and SYSTEM only, set by SID, so a localised Windows works
+  too). A key added on the machine is dropped on the next run; add it to the
+  file in the repo instead.
+- **The tailnet only.** The default firewall rule, which opens port 22 to the
+  whole local network, is turned off, and a rule named `sshd-tailnet` opens it
+  on the Tailscale adapter for Tailscale's addresses. The key itself carries
+  `from=` with the same addresses, in case a rule ever lets more through.
+  Until Tailscale is signed in, port 22 stays closed.
 - **Rex**, `Superlogical.RexServer.Preview`, from Rex's own winget source.
   Its address is shown only to signed-in testers, so it is not in this public
   repo: add the source once by hand as
@@ -95,7 +106,9 @@ No Rex server is installed as a service. The first `ssh://` connection starts
 it, and it keeps running until it is stopped; the next connection after a
 restart starts it again.
 
-On the Mac, once, with the Windows user and the machine's name on the tailnet:
+On the Mac, once, with the Windows user and the machine's MagicDNS name, so the
+first connection, which trusts whatever host key it is shown, goes over
+Tailscale:
 
 ```sh
 ssh <user>@<host>
@@ -104,8 +117,9 @@ rex hosts check
 ```
 
 The first `ssh` is by hand because Rex cannot answer the question about a new
-host key. Windows lets SSH in only on networks it calls Private; if the
-connection times out over Tailscale, that is the first thing to check.
+host key. If it times out, check that Tailscale is signed in on the Windows
+side and that the `sshd-tailnet` rule exists; do not make the network Private
+or widen the rule, which opens port 22 to whoever shares that network.
 
 ## Agent config
 

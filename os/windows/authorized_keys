@@ -1,4 +1,6 @@
-# Who may sign in to this Windows over SSH: the keys apply.ps1 writes to
+# Who may sign in to this Windows over SSH: apply.ps1 writes this file over
 # C:\ProgramData\ssh\administrators_authorized_keys, replacing what is there.
-# The homelab key, already public in landsman/homelab (pollos/setup/002-users.sh).
-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII8ozvm2xylksMdI5EAQ3O4Bn5nNP0HqFTbaAfh/l5Od landsman@homelab
+# from= admits the key from Tailscale addresses only, should the firewall rule
+# ever let anything else through. The homelab key, already public in
+# landsman/homelab (pollos/setup/002-users.sh).
+from="100.64.0.0/10,fd7a:115c:a1e0::/48",no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII8ozvm2xylksMdI5EAQ3O4Bn5nNP0HqFTbaAfh/l5Od landsman@homelab
