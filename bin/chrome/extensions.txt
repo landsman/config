@@ -1,52 +1,25 @@
 # Chrome extensions offered on every machine, applied by `make chrome-extensions`.
 # One per line: its Chrome Web Store URL, then a name for the reader.
-#
-# Left out on purpose:
-#   Claude in Chrome, it belongs to the ai-e2e instance only, see shared/.agents/caveats/browser-automation.md
-#   Plasma Integration, KDE only, and this list goes to the Macs too
-#   Google Analytics Debugger, deprecated by its author
+# Only the ones switched on in my Chrome; one I installed but keep off is not here.
 
 # Passwords
 https://chromewebstore.google.com/detail/aeblfdkhhhdcdjpifhhbdiojplfjncoa  1Password, the desktop app is in the Brewfile
-https://chromewebstore.google.com/detail/gejiddohjgogedgjnonbofjigllpkmbf  1Password Nightly
 
 # Writing and reading
-https://chromewebstore.google.com/detail/kbfnbcaeplbcioakkpcpgfkobkghlhen  Grammarly
 https://chromewebstore.google.com/detail/lodbfhdipoipcjmlebjbgmmgekckhpfb  Harper, private grammar checker
 https://chromewebstore.google.com/detail/jnmcpmfimecibicbojhopfkcbmkafhee  Readeck
-https://chromewebstore.google.com/detail/alncdjedloppbablonallfbkeiknmkdi  Dark Mode, Night Eye
-https://chromewebstore.google.com/detail/ghbmnnjooekpmoecnnnilnnbdlolhkhi  Google Docs Offline
 
 # Web development
-https://chromewebstore.google.com/detail/fmkadmapgofadopljbjfkapdkoienihi  React Developer Tools
-https://chromewebstore.google.com/detail/oddhnidmicpefilikhgeagedibnefkcf  React Context DevTool
 https://chromewebstore.google.com/detail/bcjindcccaagfpapjjmafapmmgkkhgoa  JSON Formatter
-https://chromewebstore.google.com/detail/kbnfbcpkiaganjpcanopcgeoehkleeck  Cookie Manager
 https://chromewebstore.google.com/detail/gppongmhjkpfnbhagpmjfkannfbllamg  Wappalyzer
-https://chromewebstore.google.com/detail/jabopobgcpjmedljpbcaablpmlmfcogm  WhatFont
-https://chromewebstore.google.com/detail/nnpljppamoaalgkieeciijbcccohlpoh  Link Redirect Trace
-https://chromewebstore.google.com/detail/kejbdjndbnbjgmefkgdddjlbokphdefk  Tag Assistant
-https://chromewebstore.google.com/detail/fdgfkebogiimcoedlicjlajpkdmockpc  Meta Ads Data Advisor
 https://chromewebstore.google.com/detail/lclohacjbfchomeeopaffkedfnbjicdn  Syntax Highlighter for Azure DevOps
 
-# Design and screen
-https://chromewebstore.google.com/detail/ldnheaepmnmbjjjahokphckbpgciiaed  html.to.design, website to Figma
-https://chromewebstore.google.com/detail/glpanohoedaffcnogfenhacnofnlggfc  PostSpark, screenshot editor
-https://chromewebstore.google.com/detail/liecbddmkiiihnedobmlmillhodjkdmb  Loom
-https://chromewebstore.google.com/detail/inomeogfingihgjfjlpeplalcfajhgai  Chrome Remote Desktop
-
-# Video and music
-https://chromewebstore.google.com/detail/hkgfoiooedgoejojocmhlaklaeopbecg  Picture-in-Picture, by Google
+# Video
 https://chromewebstore.google.com/detail/ladkmpkpnkooecmndbadcdkpjkmbkdpa  Picture in Picture, floating player
-https://chromewebstore.google.com/detail/looepbdllpjgdmkpdcdffhdbmpbcfekj  Live Stream Downloader
-https://chromewebstore.google.com/detail/hhinaapppaileiechjoiifaancjggfjm  Web Scrobbler
 
 # Shopping
 https://chromewebstore.google.com/detail/neebplgakaahbhdphmkckjjcegoiijjo  Keepa, Amazon price history
 https://chromewebstore.google.com/detail/plmlonggbfebcjelncogcnclagkmkikk  Hlídač Shopů, Czech e-shop price history
-https://chromewebstore.google.com/detail/demmhannmmjonjhljnboiplknabfamod  Currency Conversion
-https://chromewebstore.google.com/detail/clohebmgoccabpjpbddkffcffamogimd  Rohlik Enhanced, Nutri-Score on rohlik.cz
 
-# Focus and tabs
-https://chromewebstore.google.com/detail/pganeibhckoanndahmnfggfoeofncnii  Cold Turkey Blocker
+# Tabs
 https://chromewebstore.google.com/detail/pkklffjkfmhpoiepobbldnadjflciinb  Simple New Tab URL
