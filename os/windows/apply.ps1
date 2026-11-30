@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
     Apply the Windows config this repo owns: power timeouts, power mode, every
-    registry policy under registry/, the agent config links, every app in
-    apps.txt, and Playwright's Chromium.
+    registry policy under registry/, the agent config links, the SSH server,
+    every app in apps.txt, Playwright's Chromium, and Rex.
 
 .DESCRIPTION
     Safe to run again: every step sets a value rather than toggling one, so a
@@ -170,6 +170,27 @@ foreach ($name in 'rules', 'skills') {
 }
 foreach ($path in $links.Keys) { Set-Link $path $links[$path] }
 
+Write-Host '== ssh'
+# Microsoft's OpenSSH Server, so Rex on the Mac reaches this machine as
+# ssh://<user>@<host>, the way Rex's docs recommend for Windows.
+if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) {
+    # The CI image is Windows Server, where adding the capability is slow and
+    # proves nothing about the T480.
+    Write-Host '   skipped, not a client edition of Windows'
+} else {
+    if ((Get-WindowsCapability -Online -Name 'OpenSSH.Server*').State -ne 'Installed') {
+        Add-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0' | Out-Null
+    }
+    Set-Service sshd -StartupType Automatic
+    Start-Service sshd  # its first start creates C:\ProgramData\ssh
+    # An administrator's keys are read from here, not ~\.ssh, and only while
+    # nobody but Administrators and SYSTEM can change the file.
+    $keys = 'C:\ProgramData\ssh\administrators_authorized_keys'
+    Copy-Item (Join-Path $PSScriptRoot 'authorized_keys') $keys -Force
+    Invoke-Native icacls.exe $keys, '/inheritance:r', '/grant', 'Administrators:F', '/grant', 'SYSTEM:F'
+    Write-Host "   sshd running, keys from authorized_keys"
+}
+
 Write-Host '== apps'
 # Last, because it is the slow, network-bound step: power and policy are in
 # place even if a download fails. One failed app does not stop the rest.
@@ -221,6 +242,29 @@ if (Get-Command npx -ErrorAction SilentlyContinue) {
     if ($LASTEXITCODE -ne 0) { $failed += "playwright chromium ($LASTEXITCODE)" }
 } else {
     $failed += 'playwright chromium (no npx, Node did not install)'
+}
+
+Write-Host '== rex'
+# Not in apps.txt: it comes from Rex's own winget source, whose address is
+# shown only to signed-in testers, so it cannot be written down here. Once that
+# source is added by hand, this installs and keeps Rex like any other app.
+$rexId = 'Superlogical.RexServer.Preview'
+winget source list --name rex | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host '   skipped, no "rex" winget source: add it as https://www.superlogical.com/rex/docs/windows/installation says, then run this again'
+} else {
+    winget list --id $rexId -e --source rex | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "   $rexId  (installed)"
+    } else {
+        $out = winget install --id $rexId -e --source rex --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+        if ($LASTEXITCODE -ne 0) {
+            $out | Where-Object { $_ -match '[a-z]{3}' } | ForEach-Object { "      $_" }
+            $failed += "$rexId ($LASTEXITCODE)"
+        } else {
+            Write-Host "   $rexId"
+        }
+    }
 }
 
 Write-Host ''
