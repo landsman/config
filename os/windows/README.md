@@ -36,7 +36,6 @@ swap `main` for the branch in the URL.
 | [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, the SSH server, every app in `apps.txt`, the Claude Code upgrade, Playwright's Chromium, then Rex |
 | [`authorized_keys`](authorized_keys) | The SSH keys that may sign in, written over `C:\ProgramData\ssh\administrators_authorized_keys`. See [Rex from the Mac](#rex-from-the-mac) |
 | [`sshd_config`](sshd_config) | The SSH server's config: key login only, one keys file. See [Rex from the Mac](#rex-from-the-mac) |
-| [`sshd_config`](sshd_config) | The SSH server's config, key login only. See [Rex from the Mac](#rex-from-the-mac) |
 | [`apps.txt`](apps.txt) | The apps, as winget ids |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Windows, and what it costs to fix: Smart App Control, SmartScreen, `sh`, GRUB, first-run git and `gh` |
 | [`forgejo-mcp.ps1`](forgejo-mcp.ps1) | Registers the Forgejo MCP server on the Pi with Claude Code, with this device's sign-in client. Run by hand, not elevated |
