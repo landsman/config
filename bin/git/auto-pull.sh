@@ -20,6 +20,7 @@
 #
 # usage: auto-pull.sh             pull every repo in both lists
 #        auto-pull.sh <repo>...   pull those repos only
+#        auto-pull.sh toggle      say whether it runs, and offer to flip it
 #        auto-pull.sh on          run it every 5 minutes, again after a reboot
 #        auto-pull.sh off         stop that, also after a reboot
 set -euo pipefail
@@ -106,8 +107,26 @@ schedule() { # on | off
 	fi
 }
 
+running() { # is the job loaded
+	if [ "$(uname -s)" = Darwin ]; then
+		launchctl print "gui/$(id -u)/local.auto-pull" >/dev/null 2>&1
+	else
+		systemctl --user -q is-active auto-pull.timer
+	fi
+}
+
+toggle() {
+	local state=off next=on answer
+	if running; then state=on next=off; fi
+	echo "auto-pull is $state"
+	# No answer, no terminal included, changes nothing.
+	read -r -p "turn it $next? [y/N] " answer || answer=
+	case "$answer" in y | Y) schedule "$next" ;; esac
+}
+
 case "${1:-}" in
 on | off) schedule "$1" ;;
+toggle) toggle ;;
 *)
 	rc=0
 	if [ $# -gt 0 ]; then

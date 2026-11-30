@@ -90,6 +90,25 @@ check "a missing folder fails the run" code 1 "$t/missing"
 check "a folder that is no repo fails the run" code 1 "$t/notgit"
 check "a folder inside a repo fails the run" code 1 "$t/kept/dir"
 
+# toggle, against a fake launchd: launchctl logs its calls, `print` answers
+# whether the job is loaded from $t/loaded.
+mkdir "$t/stub"
+printf '#!/bin/sh\necho Darwin\n' >"$t/stub/uname"
+printf '#!/bin/sh\necho "$*" >>"$T/launchctl.log"\n[ "$1" != print ] || [ -e "$T/loaded" ]\n' >"$t/stub/launchctl"
+chmod +x "$t/stub/uname" "$t/stub/launchctl"
+toggle() { : >"$t/launchctl.log" && PATH="$t/stub:$PATH" T=$t /bin/bash "$pull" toggle <<<"$1" 2>&1; }
+link="$t/Library/LaunchAgents/local.auto-pull.plist"
+out=$(toggle n)
+check "toggle says it is off" said "auto-pull is off"
+check "toggle changes nothing without a yes" test ! -e "$link" -a -z "$(grep -v ^print "$t/launchctl.log")"
+out=$(toggle "")
+check "an empty answer changes nothing" test ! -e "$link"
+out=$(toggle y)
+check "a yes turns it on" test -L "$link" -a -n "$(grep ^bootstrap "$t/launchctl.log")"
+touch "$t/loaded" && out=$(toggle y)
+check "toggle says it is on" said "auto-pull is on"
+check "a yes turns it off" test ! -e "$link" -a -z "$(grep ^bootstrap "$t/launchctl.log")"
+
 run >/dev/null || true
 check "the last line of ~/.config/auto-pull.conf is pulled without a newline" content listed file two
 

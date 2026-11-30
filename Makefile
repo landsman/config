@@ -960,11 +960,8 @@ git-config-format: ## reindent .gitconfig with tabs
 # their remote; what it keeps and what it skips is in bin/git/auto-pull.sh.
 #
 
-.PHONY: auto-pull auto-pull-off
-auto-pull: ## fast-forward the repos in bin/git/auto-pull.conf every 5 minutes, saving a local change in the way
-	@bin/git/auto-pull.sh on
-
-auto-pull-off: ## pause that, until make auto-pull, a reboot included
-	@bin/git/auto-pull.sh off
+.PHONY: git-auto-pull
+git-auto-pull: ## say whether the repos in bin/git/auto-pull.conf are fast-forwarded every 5 minutes, and offer to turn it on or off
+	@bin/git/auto-pull.sh toggle
 
 .DEFAULT_GOAL := help

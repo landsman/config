@@ -1,5 +1,5 @@
 # Pulls the repos in auto-pull.conf; started by auto-pull.timer, linked in and
-# turned on by `make auto-pull`. Its output is in `journalctl --user -u auto-pull`.
+# turned on by `make git-auto-pull`. Its output is in `journalctl --user -u auto-pull`.
 [Unit]
 Description=Pull the repos in the config repo's bin/git/auto-pull.conf
 

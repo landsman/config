@@ -3,8 +3,8 @@
 <!--
   Pulls the repos in bin/git/auto-pull.conf every 5 minutes; what it changes
   and what it leaves alone is in the script. Not stowed: launchd loads every
-  plist in ~/Library/LaunchAgents at login, so `make auto-pull` links it there
-  and `make auto-pull-off` removes the link. The Linux half is auto-pull.timer.
+  plist in ~/Library/LaunchAgents at login, so `make git-auto-pull` links it there
+  and removes the link when turned off. The Linux half is auto-pull.timer.
 
   It runs the script from the config checkout itself, so a change to the
   script arrives with the pull that brings it.
