@@ -217,6 +217,8 @@ if OS.mac?
 	cask "lulu"
 	# macOS App for monitoring power usage and charging status
 	cask "lzt1008/powerflow/powerflow", trusted: true
+	# Web browser some clients run on; screenshots and e2e get checked in it too
+	cask "microsoft-edge"
 	# Team collaboration and meetings
 	cask "microsoft-teams"
 	# Screen zoom and annotation for presentations — Sysinternals ZoomIt
