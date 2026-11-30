@@ -956,12 +956,12 @@ git-config-format: ## reindent .gitconfig with tabs
 
 ##@ Auto-pull
 #
-# Every 5 minutes, the repos in bin/git/auto-pull.conf are fetched and reset onto
+# Every 5 minutes, the repos in bin/git/auto-pull.conf are fast-forwarded to
 # their remote; what it keeps and what it skips is in bin/git/auto-pull.sh.
 #
 
 .PHONY: auto-pull auto-pull-off
-auto-pull: ## pull the repos in bin/git/auto-pull.conf every 5 minutes, resetting local changes (after stow)
+auto-pull: ## fast-forward the repos in bin/git/auto-pull.conf every 5 minutes, saving a local change in the way
 	@bin/git/auto-pull.sh on
 
 auto-pull-off: ## pause that, until make auto-pull, a reboot included
