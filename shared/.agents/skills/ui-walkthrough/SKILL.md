@@ -28,14 +28,15 @@ reviewer run the branch. The picture is the cheapest proof there is.
    order, `1-before.png`, `2-after.png`, `3-320px.png`.
 7. **Size**: JPEG at quality 45–55 for screenshots (about 60 KB at 390 px, 2×);
    a recording cut to the seconds that matter.
-8. **Attach**: to the issue or the pull request comment, not only to the chat.
-   Forgejo: create the comment, then `create_comment_attachment` on its id with
-   `content` (base64). Its `file_path` is disabled, because the server runs
-   remotely and cannot read this machine's files. GitHub: `gh` cannot upload; ask the user to
-   drag the image into the comment, and say in it that one is coming.
-9. **When it cannot be attached**: a recording is too large to pass as base64.
-   Send it to the user with the harness's file tool, write in the issue that a
-   recording exists and what it shows, and say so in the reply. Never leave a
+8. **Attach**: to the issue or the pull request, not only to the chat. Forgejo:
+   `~/projects/landsman/config/bin/forgejo/attach.sh <owner>/<repo> <number> -m "<one line>" <file>...`
+   uploads from disk and posts one comment showing them; it prints the comment's
+   URL. Never pass an image through the forgejo MCP as base64: about 20k tokens a
+   screenshot, and a video does not fit. GitHub: `gh` cannot upload; ask the user
+   to drag the file into the comment.
+9. **When it cannot be attached** (no token yet, `op` locked, GitHub): send the
+   file to the user with the harness's file tool, write in the issue that a
+   picture exists and what it shows, and say so in the reply. Never leave a
    comment that promises a picture which is not there.
 10. **The pull request**: a before from the target branch (or the deployed
     environment that does not have the change yet) and an after from the branch,
