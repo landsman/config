@@ -10,6 +10,7 @@ skills-index-test` fails when a skill has no row.
 
 | Skill | For |
 |-------|-----|
+| [app-walkthrough](ui-walkthrough/SKILL.md) | going through an app: a picture with every finding, a before and after with every visible fix |
 | [calm-ui](ui-calm/SKILL.md) | what a UI does around an action: one loading state, no toasts, Enter submits |
 | [modal-dialogs](ui-modal-dialogs/SKILL.md) | the one modal design every project shares |
 | [optical-centre](ui-optical-centre/SKILL.md) | a lone block in a large empty area, placed above the middle |
