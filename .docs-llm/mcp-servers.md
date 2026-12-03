@@ -209,6 +209,21 @@ drop-in, and `servers.test.sh` checks forgejo is in both lists while leaving
 those machine-local URLs out of the signature diff. Sign in the same way:
 `/mcps`, select forgejo.
 
+**Screenshots and recordings do not go through this server.** It runs on the Pi
+and cannot read this machine's files, so an attachment would have to pass
+through the agent's context as base64. [`bin/forgejo/attach.sh`](../bin/forgejo/attach.sh)
+uploads from disk instead, with a token of its own, which this machine does
+hold for that one job. Set up once:
+
+1. On git.insuit.cz, *Settings → Applications → Generate new token*, named
+   `agent attachments <device>`, scope **issue: read and write** only.
+2. Store it in 1Password, vault *Private*, item **Forgejo attachments token**,
+   field *credential*. The script reads `op://Private/Forgejo attachments token/credential`
+   (`FORGEJO_TOKEN_REF` overrides it). Nothing is written to disk.
+3. Check: `bin/forgejo/attach.sh <owner>/<repo> <number> -m test <a png>` prints a comment URL.
+
+Revoking the token in Forgejo cuts the script off without touching the MCP sign-in.
+
 Windows has no `make`:
 [`os/windows/forgejo-mcp.ps1`](../os/windows/forgejo-mcp.ps1) registers the
 same entry for the T480.
