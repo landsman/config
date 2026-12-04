@@ -59,6 +59,11 @@ VSCODE_KEY_FPR="BC528686B50D79E339D3721CEB3E94ADBE1229CF"
 # one. Weaker than the rows above, stronger than Discord's bare TLS.
 CLAUDE_KEY_URL="https://pkg.claude-desktop-debian.dev/KEY.gpg"
 CLAUDE_KEY_FPR="87494CF73ACC0F23AA9557B86E29E413B912E0F1"
+# Rex's server and CLI. The fingerprint is the one Rex's Linux install docs pass
+# to pacman-key --lsign-key; the same key is served as rex.asc and as the apt
+# keyring, so the armoured one is fetched here like every other.
+REX_KEY_URL="https://pkgs.superlogical.com/rex/keys/rex.asc"
+REX_KEY_FPR="E28636AC71905C6DDE40C1EDFAA6B80F641307A7"
 # Flathub ships its key inside the .flatpakrepo rather than as a download of its
 # own, so this pin is checked against what that file carries. Same primary key
 # as the standalone https://dl.flathub.org/repo/flathub.gpg, which is how it was
@@ -71,7 +76,7 @@ FLATHUB_KEY_FPR="6E5C05D979C76DAF93C081354184DD4D907A7CAE"
 # repo at all — Ubuntu ships them — but they belong in the same list, because
 # what this script answers is "are the apps this repo names here yet".
 PACKAGES=(1password 1password-cli sublime-text dbeaver-ce docker-ce tailscale discord
-	google-chrome-stable vlc libreoffice stripe claude-desktop-unofficial code)
+	google-chrome-stable vlc libreoffice stripe claude-desktop-unofficial code rex)
 
 # The apps that come from Flathub instead, by app id. Telegram is the only one
 # and the reason this half exists at all: it was dropped from the Ubuntu archive
@@ -305,6 +310,24 @@ for pkg in ${MISSING[@]+"${MISSING[@]}"}; do
 		add_repo claude-desktop "$CLAUDE_KEY_URL" "$CLAUDE_KEY_FPR" \
 			https://pkg.claude-desktop-debian.dev stable main
 		INSTALL+=(claude-desktop-unofficial)
+		;;
+	rex)
+		add_repo rex "$REX_KEY_URL" "$REX_KEY_FPR" \
+			https://pkgs.superlogical.com/rex/apt stable main
+		# Ubuntu's archive has an unrelated Perl tool also packaged as `rex`,
+		# versioned above every Rex release. The first record makes apt take
+		# Rex's; the second keeps unattended-upgrades, which ignores the first,
+		# from swapping the Perl one in. Rex's own install script writes the same.
+		install -Dm644 /dev/stdin /etc/apt/preferences.d/rex <<-EOF
+			Package: rex
+			Pin: origin pkgs.superlogical.com
+			Pin-Priority: 1001
+
+			Package: rex
+			Pin: release *
+			Pin-Priority: -1
+		EOF
+		INSTALL+=(rex)
 		;;
 	esac
 done

@@ -77,6 +77,7 @@ that picks the stow package.
 | hyprmon | `hyprmon-bin` | AUR — monitor-manager TUI; the stowed `.config/hyprmon/profiles` are its config |
 | 1Password | `1password` | AUR — 1Password's own tarball, signature checked, see below |
 | 1Password CLI | `1password-cli` | AUR — `op`, 1Password's own zip, signature checked, see below |
+| Rex | `rex` | Rex's own pacman repo, key pinned, see below |
 
 Unlike the [Kubuntu installer](../ubuntu/README.md) this adds no apt repo and
 pins no key: an AUR package is built from a PKGBUILD by `makepkg`, so the trust
@@ -108,6 +109,16 @@ keeps it current like any AUR package. If those Hyprland Wayland fixes turn out
 to matter, the wrapper's AppImage is the fallback — a hand-download with no repo
 behind it, so it stays out until it earns its place, the same bar the root
 [README](../../README.md) sets for every other hand-download.
+
+Rex is the one package not from the AUR: it comes from Rex's pacman repo,
+`/etc/pacman.d/rex.conf`, included from `/etc/pacman.conf`, with its key
+added to pacman's keyring only when its fingerprint is the one pinned in the
+script. Omarchy cancels `pacman -Syu`, so the script refreshes only the rex
+package list and installs `rex` alone, as Rex's own install script does there;
+`omarchy update` keeps it current after that. `omarchy refresh pacman` and
+`omarchy channel set` rewrite `pacman.conf` and drop the Include, so every run
+checks for it and puts it back. No server runs as a service; an `ssh://`
+connection from Rex on the Mac starts one.
 
 Everything portable — the CLI tooling shared with the Mac — is in the
 [`Brewfile`](../../Brewfile) instead, installed by `make apps`.

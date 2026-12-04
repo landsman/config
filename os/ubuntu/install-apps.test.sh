@@ -117,7 +117,7 @@ run() { PATH="$BIN:$PATH" CODENAME=noble SUDO_USER=tester INSTALLED="$1" FPR="$2
 	FLATPAK_PRESENT="${3-org.telegram.desktop}" \
 	FLATPAK_APPS="${4-studio.tenzen.Photon org.telegram.desktop}" bash "$SCRIPT" 2>&1; }
 
-ALL="1password 1password-cli sublime-text dbeaver-ce docker-ce tailscale discord google-chrome-stable vlc libreoffice stripe claude-desktop-unofficial code"
+ALL="1password 1password-cli sublime-text dbeaver-ce docker-ce tailscale discord google-chrome-stable vlc libreoffice stripe claude-desktop-unofficial code rex"
 # The list minus one app, so a case can be "only this one is missing".
 without() { echo "$ALL" | tr ' ' '\n' | grep -vxF -e "${1:-}" -e "${2:-}" | tr '\n' ' '; }
 
@@ -125,7 +125,7 @@ echo "== every package already present"
 setup
 out="$(run "$ALL" deadbeef)"
 check "exits before doing anything" "$?" "0"
-check "says so" "$(echo "$out" | tail -1)" "== distro apps: all 15 installed"
+check "says so" "$(echo "$out" | tail -1)" "== distro apps: all 16 installed"
 if [ -f "$ROOT/apt-installed" ]; then fail "apt never ran"; else ok "apt never ran"; fi
 rm -rf "$ROOT"
 
@@ -286,6 +286,18 @@ contains "vscode repo added" "$ROOT/etc/apt/sources.list.d/vscode.list" \
 contains "signed-by points at its own keyring" "$ROOT/etc/apt/sources.list.d/vscode.list" \
 	"signed-by=/usr/share/keyrings/vscode-archive-keyring.gpg"
 check "installs exactly what was missing" "$(cat "$ROOT/apt-installed")" "code"
+rm -rf "$ROOT"
+
+echo
+echo "== rex, pinned above the unrelated perl package of the same name"
+setup
+out="$(run "$(without rex)" E28636AC71905C6DDE40C1EDFAA6B80F641307A7)"
+check "succeeds" "$?" "0"
+contains "rex repo added" "$ROOT/etc/apt/sources.list.d/rex.list" \
+	"https://pkgs.superlogical.com/rex/apt stable main"
+contains "rex's origin wins" "$ROOT/etc/apt/preferences.d/rex" "Pin-Priority: 1001"
+contains "any other rex is never installed" "$ROOT/etc/apt/preferences.d/rex" "Pin-Priority: -1"
+check "installs exactly what was missing" "$(cat "$ROOT/apt-installed")" "rex"
 rm -rf "$ROOT"
 
 echo
