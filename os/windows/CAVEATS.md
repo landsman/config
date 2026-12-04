@@ -39,6 +39,41 @@ restart. If it is back to `0x1` after a restart, this Windows build does not
 honour the registry value; turn it off with the toggle in Windows Security
 → App & browser control → Smart App Control instead.
 
+## SmartScreen stops a downloaded app it does not know
+
+*Windows protected your PC* on an installer or an exe from the web, behind a
+"More info → Run anyway" that has to be clicked every time a new build comes
+out. It is a separate check from Smart App Control: that one blocks for good,
+SmartScreen only asks, and it asks about anything without download reputation
+yet, which a fresh release of a small tool always is.
+
+[`registry/no-smartscreen.reg`](registry/no-smartscreen.reg) turns off two of
+its parts, through the values the toggles in Windows Security → App & browser
+control → Reputation-based protection write:
+
+| Toggle | Value |
+|--------|-------|
+| Check apps and files | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer`, `SmartScreenEnabled = "Off"` |
+| SmartScreen for Microsoft Store apps | `HKCU\Software\Microsoft\Windows\CurrentVersion\AppHost`, `EnableWebContentEvaluation = 0` |
+
+Not the Group Policy value (`EnableSmartScreen = 0` under
+`HKLM\SOFTWARE\Policies\Microsoft\Windows\System`): a policy greys the toggle
+out and puts *managed by your organization* on Windows Security, and it wins
+over these if one is ever set.
+
+Left on, on purpose:
+
+- **SmartScreen in Edge.** It checks pages for phishing as well as downloads,
+  and Edge is not the browser I download with. To turn it off too, it is the
+  Edge policy `SmartScreenEnabled = 0` under `HKLM\SOFTWARE\Policies\Microsoft\Edge`.
+- **Phishing protection**, which watches where the Windows password is typed.
+- **The *Open File, Security Warning* dialog** on an unsigned exe from the web.
+  That is the Attachment Manager reading the Mark of the Web, not SmartScreen.
+  `Unblock-File <path>` clears it for one file.
+
+To see the state: `reg query HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer /v SmartScreenEnabled`
+reads `Off`. No restart needed.
+
 ## `sh` is not on `PATH`
 
 Git for Windows puts only `Git\cmd` on the system `PATH`. Git Bash finds `sh`,
