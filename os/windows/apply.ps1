@@ -1,4 +1,3 @@
-#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
     Apply the Windows config this repo owns: power timeouts, power mode, every
@@ -10,7 +9,8 @@
     second run changes nothing. See README.md next to this file for why each
     value is what it is.
 
-    Run from an elevated PowerShell:
+    Run from any PowerShell; started unelevated, it asks UAC once and carries
+    on in a new elevated window:
         powershell -ExecutionPolicy Bypass -File os\windows\apply.ps1
 
     Kept to ASCII on purpose: Windows PowerShell 5.1 reads a BOM-less file as
@@ -18,6 +18,16 @@
 #>
 
 $ErrorActionPreference = 'Stop'
+
+# Not #Requires -RunAsAdministrator: that refuses before any code runs, so the
+# script could not offer to elevate itself. -NoExit keeps the new window open,
+# so its output and any error can still be read.
+$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`""
+    Write-Host 'Not elevated: continuing in a new administrator window.'
+    return
+}
 
 # Minutes; 0 means never. AC is plugged in, DC is on battery.
 # Plugged in, the machine is a workstation that must not drop a session.
