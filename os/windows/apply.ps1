@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
     Apply the Windows config this repo owns: power timeouts, power mode, every
-    registry policy under registry/, the agent config links, every app in
-    apps.txt, and Playwright's Chromium.
+    registry policy under registry/, the agent config links, the SSH server,
+    every app in apps.txt, Playwright's Chromium, and Rex.
 
 .DESCRIPTION
     Safe to run again: every step sets a value rather than toggling one, so a
@@ -223,6 +223,157 @@ if (Get-Command npx -ErrorAction SilentlyContinue) {
     $failed += 'playwright chromium (no npx, Node did not install)'
 }
 
+Write-Host '== ssh'
+# Microsoft's OpenSSH Server, so Rex on the Mac reaches this machine as
+# ssh://<user>@<host>, the way Rex's docs recommend for Windows. After the apps,
+# because the firewall rule names the Tailscale adapter. A failure here is
+# reported at the end like a failed app, not left to stop the run.
+if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) {
+    # The CI image is Windows Server, where adding the capability is slow and
+    # proves nothing about the T480.
+    Write-Host '   skipped, not a client edition of Windows'
+} else {
+    $step = 'install'
+    try {
+        $capability = 'OpenSSH.Server~~~~0.0.1.0'
+        $state = (Get-WindowsCapability -Online -Name $capability).State
+        if ($state -ne 'Installed' -and $state -ne 'InstallPending') {
+            Add-WindowsCapability -Online -Name $capability | Out-Null
+            $state = (Get-WindowsCapability -Online -Name $capability).State
+        }
+        # Windows 11 stages the capability and finishes it on the next boot, so
+        # a first run leaves it InstallPending: sshd.exe is not on disk yet and
+        # there is no sshd service to configure. Read the state back rather than
+        # the RestartNeeded of Add-WindowsCapability, which says nothing on a run
+        # that found it already staged. Everything below still runs, so sshd is
+        # locked down before the restart first starts it.
+        $restartNeeded = $state -ne 'Installed'
+
+        # First, before anything below can throw: the rule the install adds
+        # opens port 22 to the whole local network. A deferred install adds it
+        # at the restart, after this run; the run that starts sshd is then the
+        # one that disables it, so the rule is never open with sshd listening.
+        $step = 'firewall'
+        $defaultRule = Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue
+        if ($defaultRule) { $defaultRule | Disable-NetFirewallRule }
+
+        # Set here rather than inherited: a folder this script creates would
+        # inherit C:\ProgramData, where any user may create files, and a file a
+        # user created keeps its owner through Set-Content and Move-Item. SIDs,
+        # because the group names are localised: SYSTEM and Administrators full,
+        # Authenticated Users read, as sshd sets it when it makes the folder.
+        $step = 'folder'
+        $sshDir = 'C:\ProgramData\ssh'
+        New-Item -ItemType Directory -Force $sshDir | Out-Null
+        Invoke-Native icacls.exe $sshDir, '/setowner', '*S-1-5-32-544'
+        Invoke-Native icacls.exe $sshDir, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '/grant:r', '*S-1-5-32-544:(OI)(CI)F', '/grant:r', '*S-1-5-11:(OI)(CI)RX'
+
+        # Locked down before sshd first starts, so it never runs with the
+        # defaults: password login on, and every user's own ~\.ssh trusted.
+        # sshd reads the keys only while nobody but Administrators and SYSTEM
+        # can change the file; /reset first, as Copy-Item keeps an existing ACL.
+        $step = 'keys'
+        $keys = Join-Path $sshDir 'administrators_authorized_keys'
+        Copy-Item (Join-Path $PSScriptRoot 'authorized_keys') $keys -Force
+        Invoke-Native icacls.exe $keys, '/reset'
+        Invoke-Native icacls.exe $keys, '/setowner', '*S-1-5-32-544'
+        Invoke-Native icacls.exe $keys, '/inheritance:r', '/grant:r', '*S-1-5-32-544:F', '/grant:r', '*S-1-5-18:F'
+
+        $step = 'config'
+        $config = Join-Path $sshDir 'sshd_config'
+        $wanted = Get-Content -Raw (Join-Path $PSScriptRoot 'sshd_config')
+        # Written as ASCII, so anything else would come back as '?', differ
+        # every run and restart sshd each time.
+        if ($wanted -match '[^\x00-\x7F]') { throw 'sshd_config must be ASCII' }
+        $current = Get-Content -Raw $config -ErrorAction SilentlyContinue
+        $configChanged = $wanted -cne $current
+        if ($configChanged) {
+            # Checked before it replaces a working config. Not on the first run:
+            # -t needs the host keys, which sshd makes when it first starts, and
+            # a broken config then only keeps sshd from starting.
+            $candidate = Join-Path $sshDir 'sshd_config.candidate'
+            Remove-Item $candidate -Force -ErrorAction SilentlyContinue
+            Set-Content -Path $candidate -Value $wanted -NoNewline -Encoding ASCII
+            if (Test-Path (Join-Path $sshDir 'ssh_host_ed25519_key')) {
+                Invoke-Native "$env:WINDIR\System32\OpenSSH\sshd.exe" '-t', '-f', $candidate
+            }
+            Move-Item $candidate $config -Force
+        }
+        Invoke-Native icacls.exe $config, '/reset'
+        Invoke-Native icacls.exe $config, '/setowner', '*S-1-5-32-544'
+
+        # Reachable over the tailnet only, whatever Windows calls the network
+        # it is on. Re-created each run, so a reinstalled adapter is picked up.
+        $step = 'firewall'
+        Remove-NetFirewallRule -Name 'sshd-tailnet' -ErrorAction SilentlyContinue
+        if (-not (Get-NetAdapter -Name 'Tailscale' -ErrorAction SilentlyContinue)) {
+            throw 'no Tailscale adapter, so port 22 stays closed: sign in to Tailscale and run this again'
+        }
+        New-NetFirewallRule -Name 'sshd-tailnet' -DisplayName 'OpenSSH Server, tailnet only' `
+            -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow -Profile Any `
+            -InterfaceAlias 'Tailscale' -RemoteAddress '100.64.0.0/10', 'fd7a:115c:a1e0::/48' | Out-Null
+        # Another rule would open port 22 past it, such as one an MSI install
+        # of OpenSSH adds under a different name, or one added by hand.
+        $otherRules = Get-NetFirewallPortFilter |
+            Where-Object { $_.Protocol -eq 'TCP' -and $_.LocalPort -contains '22' } |
+            Get-NetFirewallRule |
+            Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' -and $_.Name -ne 'sshd-tailnet' }
+        if ($otherRules) { throw "another firewall rule opens port 22: $($otherRules.DisplayName -join ', ')" }
+
+        # A restart ends every open SSH session, a Rex one included.
+        $step = 'service'
+        if ($restartNeeded) {
+            throw 'OpenSSH Server is staged but needs a restart to finish installing: restart, then run this again to start sshd'
+        }
+        Set-Service sshd -StartupType Automatic
+        if ((Get-Service sshd).Status -ne 'Running') {
+            Start-Service sshd
+        } elseif ($configChanged) {
+            Restart-Service sshd
+        }
+        Write-Host '   sshd running, key login only, port 22 on the Tailscale adapter only'
+    } catch {
+        Write-Host "      $step`: $($_.Exception.Message)"
+        $failed += "sshd ($step)"
+    }
+}
+
+Write-Host '== rex'
+# Not in apps.txt: it comes from Rex's own winget source, added here as
+# https://www.superlogical.com/rex/docs/windows/installation says. A "rex"
+# source pointing anywhere else is refused, not installed from. The MSI puts
+# rex.exe on the system PATH, where an SSH login finds it.
+$rexId = 'Superlogical.RexServer'
+$rexSource = 'https://pkgs.superlogical.com/rex/winget'
+# A missing source is a sentence on stdout, not JSON, so only parse a hit.
+$rexSourceArg = $null
+$exported = winget source export --name rex 2>$null
+if ($LASTEXITCODE -eq 0) { $rexSourceArg = ($exported | Out-String | ConvertFrom-Json).Arg }
+if (-not $rexSourceArg) {
+    winget source add --name rex --arg $rexSource --type Microsoft.Rest --explicit --accept-source-agreements --disable-interactivity | Out-Null
+    if ($LASTEXITCODE -eq 0) { $rexSourceArg = $rexSource }
+}
+if (-not $rexSourceArg) {
+    Write-Host "   could not add the winget source $rexSource ($LASTEXITCODE)"
+    $failed += 'rex (winget source)'
+} elseif ($rexSourceArg -ne $rexSource) {
+    Write-Host "   the winget source ""rex"" points at $rexSourceArg, not $rexSource"
+    $failed += 'rex (winget source)'
+} else {
+    winget list --id $rexId -e --source rex | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "   $rexId  (installed)"
+    } else {
+        $out = winget install --id $rexId -e --source rex --installer-type msi --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+        if ($LASTEXITCODE -ne 0) {
+            $out | Where-Object { $_ -match '[a-z]{3}' } | ForEach-Object { "      $_" }
+            $failed += "$rexId ($LASTEXITCODE)"
+        } else {
+            Write-Host "   $rexId"
+        }
+    }
+}
+
 Write-Host ''
-if ($failed) { throw "could not install: $($failed -join ', ')" }
+if ($failed) { throw "could not set up: $($failed -join ', ')" }
 Write-Host 'Done. Restart once so the Windows Update policy and Smart App Control take effect.'

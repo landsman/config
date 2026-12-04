@@ -33,7 +33,9 @@ swap `main` for the branch in the URL.
 | Path | What |
 |------|------|
 | [`bootstrap.ps1`](bootstrap.ps1) | Git and the clone, for a machine that has neither, then `apply.ps1` |
-| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, every app in `apps.txt`, the Claude Code upgrade, then Playwright's Chromium |
+| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, the SSH server, every app in `apps.txt`, the Claude Code upgrade, Playwright's Chromium, then Rex |
+| [`authorized_keys`](authorized_keys) | The SSH keys that may sign in, written over `C:\ProgramData\ssh\administrators_authorized_keys`. See [Rex from the Mac](#rex-from-the-mac) |
+| [`sshd_config`](sshd_config) | The SSH server's config: key login only, one keys file. See [Rex from the Mac](#rex-from-the-mac) |
 | [`apps.txt`](apps.txt) | The apps, as winget ids |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Windows, and what it costs to fix: Smart App Control, SmartScreen, `sh`, GRUB, first-run git and `gh` |
 | [`forgejo-mcp.ps1`](forgejo-mcp.ps1) | Registers the Forgejo MCP server on the Pi with Claude Code, with this device's sign-in client. Run by hand, not elevated |
@@ -69,6 +71,63 @@ its own build the first time it runs `npx playwright install chromium`.
 | Not installable this way | Why | Instead |
 |--------------------------|-----|---------|
 | RustDesk | Removed from the winget repository | The installer from [its releases](https://github.com/rustdesk/rustdesk/releases) |
+
+## Rex from the Mac
+
+So Rex on the Mac can run and watch terminals on this Windows, as a host
+(`rex -S t480-windows ...`). The way in is SSH, which
+[Rex's docs](https://www.superlogical.com/rex/docs/windows/running) recommend
+for Windows. Rex itself listens only on a named pipe that just its owner can
+open, and a server started from an administrator's SSH login still runs without
+administrator rights, as a normal sign-in would
+([Administrator Rights](https://www.superlogical.com/rex/docs/windows/running#administrator-rights)).
+`apply.ps1` does the Windows half, and locks sshd down before it first starts:
+
+- **OpenSSH Server** installed and set to start at boot. Windows 11 stages the
+  capability and finishes it on the next boot, so the first run ends by asking
+  for a restart: everything below is already in place by then, and the run after
+  the restart is the one that starts sshd.
+- **Key login only**, from [`sshd_config`](sshd_config): no passwords, and one
+  keys file for every account instead of each user's own `~\.ssh`, which any
+  process running as that user could add a key to.
+- **The keys** from [`authorized_keys`](authorized_keys), written over
+  `C:\ProgramData\ssh\administrators_authorized_keys` with the ACL sshd insists
+  on (Administrators and SYSTEM only, set by SID, so a localised Windows works
+  too). A key added on the machine is dropped on the next run; add it to the
+  file in the repo instead.
+- **The tailnet only.** The default firewall rule, which opens port 22 to the
+  whole local network, is turned off, and a rule named `sshd-tailnet` opens it
+  on the Tailscale adapter for Tailscale's addresses. The key itself carries
+  `from=` with the same addresses, in case a rule ever lets more through.
+  Until Tailscale is signed in, port 22 stays closed, and the run ends by
+  saying so. Another enabled rule that opens port 22 fails the run.
+- **Rex**, `Superlogical.RexServer` (the stable channel), as the MSI from
+  Rex's own winget source, which the run adds as
+  [Installing on Windows](https://www.superlogical.com/rex/docs/windows/installation)
+  says. A source named `rex` that points elsewhere fails the run. The MSI
+  puts `rex.exe` on the system PATH, where an SSH login finds it.
+
+A run that changes `sshd_config` restarts sshd, which ends every open SSH
+session, so run `apply.ps1` at the machine, not through Rex.
+
+No Rex server is installed as a service. The first `ssh://` connection starts
+it, and it keeps running until it is stopped; the next connection after a
+restart starts it again.
+
+On the Mac, once, with the Windows user and the machine's MagicDNS name, so the
+first connection, which trusts whatever host key it is shown, goes over
+Tailscale:
+
+```sh
+ssh <user>@<host>
+rex hosts add t480-windows ssh://<user>@<host>
+rex hosts check
+```
+
+The first `ssh` is by hand because Rex cannot answer the question about a new
+host key. If it times out, check that Tailscale is signed in on the Windows
+side and that the `sshd-tailnet` rule exists; do not make the network Private
+or widen the rule, which opens port 22 to whoever shares that network.
 
 ## Agent config
 

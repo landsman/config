@@ -1,0 +1,16 @@
+# Managed by apply.ps1, which writes it over C:\ProgramData\ssh\sshd_config.
+# Edit it here; a change on the machine is undone on the next run.
+
+# One keys file for every account, writable by Administrators and SYSTEM only.
+# The default also trusts each user's own ~\.ssh\authorized_keys, which any
+# process running as that user can add a key to.
+AuthorizedKeysFile __PROGRAMDATA__/ssh/administrators_authorized_keys
+
+# Keys only. The default lets anyone who reaches port 22 try passwords.
+PasswordAuthentication no
+PubkeyAuthentication yes
+
+# A session cannot borrow the Mac's agent to reach other machines.
+AllowAgentForwarding no
+
+Subsystem sftp sftp-server.exe
