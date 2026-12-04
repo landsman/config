@@ -159,11 +159,11 @@ Write-Host '== privacy'
 # for accounts created later. A feature update can bring them back; a re-run
 # removes them again.
 foreach ($name in 'Microsoft.Copilot', 'Microsoft.YourPhone') {
-    Get-AppxPackage -AllUsers -Name $name |
-        ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -AllUsers }
-    Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $name |
-        ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName | Out-Null }
-    Write-Host "   removed $name"
+    $installed = @(Get-AppxPackage -AllUsers -Name $name)
+    $provisioned = @(Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $name)
+    $installed | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -AllUsers }
+    $provisioned | ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName | Out-Null }
+    if ($installed -or $provisioned) { Write-Host "   removed $name" } else { Write-Host "   $name  (not installed)" }
 }
 # Bing in Start search: the policy is Enterprise only, so Search gets no
 # network instead. Local search of apps and files keeps working.
