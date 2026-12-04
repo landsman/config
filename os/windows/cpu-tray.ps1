@@ -176,7 +176,9 @@ $window = [math]::Max(1, [int]($AlertSeconds / $IntervalSeconds))
 $history = New-Object System.Collections.Generic.Queue[double]
 $byNameHistory = New-Object System.Collections.Generic.Queue[hashtable]
 $script:alerted = $false
-$script:promoted = $false
+# Ticks left to look for the tray entry. Windows 10 never writes one, so an
+# unbounded search would scan the registry every tick for good.
+$script:promoteTries = 30
 $script:prev = Read-Sample
 
 function Set-AlwaysShown {
@@ -188,7 +190,7 @@ function Set-AlwaysShown {
     $found = $false
     foreach ($key in Get-ChildItem $root -ErrorAction SilentlyContinue) {
         $p = Get-ItemProperty $key.PSPath
-        if ($p.ExecutablePath -like '*\powershell.exe' -and $p.InitialTooltip -like 'CPU*') {
+        if ($p.ExecutablePath -like '*\powershell.exe' -and $p.InitialTooltip -eq 'CPU') {
             if ($p.IsPromoted -ne 1) { Set-ItemProperty $key.PSPath IsPromoted 1 -Type DWord }
             $found = $true
         }
@@ -207,7 +209,10 @@ $timer.add_Tick({
         $script:last = $load
         # On a tick, not at start: the registry entry only exists once the
         # icon has been shown, which on a fresh machine is this run.
-        if (-not $script:promoted) { $script:promoted = Set-AlwaysShown }
+        if ($script:promoteTries -gt 0) {
+            $script:promoteTries--
+            if (Set-AlwaysShown) { $script:promoteTries = 0 }
+        }
         $pct = [int][math]::Round($load.Total)
         Set-TrayIcon $pct
 
