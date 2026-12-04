@@ -8,6 +8,10 @@ the Store and activation talk to Microsoft by design.
 Checked against Microsoft's policy pages on 2026-12-04; not yet measured with
 a packet capture on the T480.
 
+The per-user values (`HKEY_CURRENT_USER`) land in the account `apply.ps1` runs
+elevated as, which is mine: the UAC prompt elevates the signed-in admin, not
+another account.
+
 ## Off
 
 | What | How | File |
