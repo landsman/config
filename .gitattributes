@@ -5,3 +5,9 @@
 # makes it `bun\r`, a command that does not exist.
 *.sh text eol=lf
 *.ts text eol=lf
+# apply.ps1 copies these two to C:\ProgramData\ssh byte for byte. Without an
+# entry here core.autocrlf decides, so one commit lands LF on the Mac and CRLF
+# on Windows; pinned, the file sshd reads is the same everywhere, and it is the
+# LF that OpenSSH's own parsers expect.
+os/windows/sshd_config text eol=lf
+os/windows/authorized_keys text eol=lf
