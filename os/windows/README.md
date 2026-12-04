@@ -33,7 +33,7 @@ swap `main` for the branch in the URL.
 | Path | What |
 |------|------|
 | [`bootstrap.ps1`](bootstrap.ps1) | Git and the clone, for a machine that has neither, then `apply.ps1` |
-| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the agent config links, every app in `apps.txt`, then the Claude Code upgrade |
+| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the agent config links, every app in `apps.txt`, the Claude Code upgrade, then Playwright's Chromium |
 | [`apps.txt`](apps.txt) | The apps, as winget ids |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Windows, and what it costs to fix: Smart App Control, SmartScreen, `sh`, GRUB, first-run git and `gh` |
 | [`forgejo-mcp.ps1`](forgejo-mcp.ps1) | Registers the Forgejo MCP server on the Pi with Claude Code, with this device's sign-in client. Run by hand, not elevated |
@@ -58,6 +58,12 @@ most days. That upgrade may fail without failing the run: winget cannot replace
 a `claude.exe` that a session has open, which is every run started from inside
 Claude Code. See
 [Upgrading Claude Code needs every session closed](CAVEATS.md#upgrading-claude-code-needs-every-session-closed).
+
+Playwright's Chromium comes last, through `npx playwright@latest install
+chromium` into `%LOCALAPPDATA%\ms-playwright`. Only Chromium, which Playwright
+builds from Chrome for Testing: the e2e suites run on nothing else. It warms the
+cache for the latest Playwright; a project pinned to another version downloads
+its own build the first time it runs `npx playwright install chromium`.
 
 | Not installable this way | Why | Instead |
 |--------------------------|-----|---------|

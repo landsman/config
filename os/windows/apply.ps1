@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
     Apply the Windows config this repo owns: power timeouts, power mode, every
-    registry policy under registry/, the agent config links, and every app in
-    apps.txt.
+    registry policy under registry/, the agent config links, every app in
+    apps.txt, and Playwright's Chromium.
 
 .DESCRIPTION
     Safe to run again: every step sets a value rather than toggling one, so a
@@ -163,6 +163,21 @@ switch ($LASTEXITCODE) {
     }
 }
 
+Write-Host '== playwright'
+# Chromium only, which Playwright now builds from Chrome for Testing; the other
+# browsers are never used. Browsers are tied to a Playwright version, so this
+# fills the cache for the latest one, and a project on another version still
+# fetches its own on its first `npx playwright install chromium`.
+# winget does not refresh PATH in the running shell.
+$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
+            [Environment]::GetEnvironmentVariable('Path', 'User')
+if (Get-Command npx -ErrorAction SilentlyContinue) {
+    npx --yes playwright@latest install chromium
+    if ($LASTEXITCODE -ne 0) { $failed += "playwright chromium ($LASTEXITCODE)" }
+} else {
+    $failed += 'playwright chromium (no npx, Node did not install)'
+}
+
 Write-Host ''
-if ($failed) { throw "winget could not install: $($failed -join ', ')" }
+if ($failed) { throw "could not install: $($failed -join ', ')" }
 Write-Host 'Done. Restart once so the Windows Update policy and Smart App Control take effect.'
