@@ -33,7 +33,7 @@ swap `main` for the branch in the URL.
 | Path | What |
 |------|------|
 | [`bootstrap.ps1`](bootstrap.ps1) | Git and the clone, for a machine that has neither, then `apply.ps1` |
-| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, the CPU tray at sign-in, the SSH server, every app in `apps.txt`, the Claude Code upgrade, Playwright's Chromium, then Rex |
+| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the privacy steps a policy cannot do, the agent config links, the CPU tray at sign-in, the SSH server, every app in `apps.txt`, the Claude Code upgrade, Playwright's Chromium, then Rex |
 | [`authorized_keys`](authorized_keys) | The SSH keys that may sign in, written over `C:\ProgramData\ssh\administrators_authorized_keys`. See [Rex from the Mac](#rex-from-the-mac) |
 | [`sshd_config`](sshd_config) | The SSH server's config: key login only, one keys file. See [Rex from the Mac](#rex-from-the-mac) |
 | [`cpu-tray.ps1`](cpu-tray.ps1) | A tray icon with the CPU load and the process behind it. See [CPU tray](#cpu-tray) |
@@ -45,6 +45,9 @@ swap `main` for the branch in the URL.
 | [`registry/no-smart-app-control.reg`](registry/no-smart-app-control.reg) | Smart App Control off, so a binary built here can run. See [CAVEATS.md](CAVEATS.md) |
 | [`registry/no-smartscreen.reg`](registry/no-smartscreen.reg) | SmartScreen off for apps, files and Store apps, so a downloaded exe runs without "Windows protected your PC". Edge keeps it. See [CAVEATS.md](CAVEATS.md) |
 | [`registry/long-paths.reg`](registry/long-paths.reg) | Paths past 260 characters work, so a deep checkout can be cloned, built and opened |
+| [`registry/privacy.reg`](registry/privacy.reg) | What Pro lets a policy turn off: diagnostic data down to Required, ads, activity history, Recall and app AI, Widgets, cloud Search, OneDrive sign-in. See [PRIVACY.md](PRIVACY.md) |
+| [`registry/no-suggestions.reg`](registry/no-suggestions.reg) | Tips, suggested apps and ads in Start, Settings and the lock screen, which Pro has no policy for. See [PRIVACY.md](PRIVACY.md) |
+| [`PRIVACY.md`](PRIVACY.md) | What Windows sends to Microsoft, what is off, what Pro will not turn off, and what stays on |
 
 The values live at the top of `apply.ps1`, not in this README, so they cannot
 drift apart. A new registry policy is a new `.reg` file in `registry/`, and the
