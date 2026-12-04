@@ -176,6 +176,7 @@ $window = [math]::Max(1, [int]($AlertSeconds / $IntervalSeconds))
 $history = New-Object System.Collections.Generic.Queue[double]
 $byNameHistory = New-Object System.Collections.Generic.Queue[hashtable]
 $script:alerted = $false
+$script:lastError = $null
 # Ticks left to look for the tray entry. Windows 10 never writes one, so an
 # unbounded search would scan the registry every tick for good.
 $script:promoteTries = 30
@@ -236,7 +237,14 @@ $timer.add_Tick({
         }
     } catch {
         # A process exiting mid-read can fail one tick; the next one is fine.
-        $tray.Text = "CPU - $($_.Exception.Message)".Substring(0, [math]::Min(63, "CPU - $($_.Exception.Message)".Length))
+        # One that fails every tick goes to the log once, so an icon stuck at 0
+        # has a reason to read.
+        $message = "CPU - $($_.Exception.Message)"
+        $tray.Text = $message.Substring(0, [math]::Min(63, $message.Length))
+        if ($message -ne $script:lastError) {
+            $script:lastError = $message
+            Add-Content (Join-Path $env:TEMP 'cpu-tray.log') "$(Get-Date -Format s) $($_ | Out-String)"
+        }
     }
 })
 

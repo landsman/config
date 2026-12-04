@@ -222,10 +222,16 @@ which process is behind it.
 
 The icon stays on the taskbar rather than behind the overflow arrow. The script
 sets that itself, through the same `IsPromoted` value that Settings → Personalisation
-→ Taskbar → Other system tray icons writes, so it holds on a fresh machine too.
+→ Taskbar → Other system tray icons writes. It looks for that entry during its
+first minute only; on Windows 10, which has none, it gives up. If the icon still
+hides, flip the toggle in Settings once.
 
 It reads the Process performance counters, which cover protected processes too,
-in one call per tick. That costs about 0.2% of the machine. The thresholds are
+in one call per tick. The counter names are the English ones, so on another
+display language every tick may fail; the tooltip then shows the error, and
+`%TEMP%\cpu-tray.log` holds it. A process that starts and exits between two
+ticks counts in the total but never in the list, so a build spawning many short
+compilers can show a high icon over a modest top ten. The thresholds are
 parameters at the top of the script. `apply.ps1` adds a *CPU tray* shortcut to
 the Startup folder; to stop it starting, delete that shortcut. To quit it for the
 current session, use *Quit* in its menu.
