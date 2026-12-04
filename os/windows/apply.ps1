@@ -375,7 +375,5 @@ if (-not $rexSourceArg) {
 }
 
 Write-Host ''
-if ($failed) { throw "could not install: $($failed -join ', ')" }
-
 if ($failed) { throw "could not set up: $($failed -join ', ')" }
 Write-Host 'Done. Restart once so the Windows Update policy and Smart App Control take effect.'
