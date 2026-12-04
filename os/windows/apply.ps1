@@ -170,6 +170,18 @@ foreach ($name in 'rules', 'skills') {
 }
 foreach ($path in $links.Keys) { Set-Link $path $links[$path] }
 
+Write-Host '== cpu tray'
+# A shortcut in the Startup folder, so cpu-tray.ps1 runs at every sign-in.
+# Rewritten every run, so a moved checkout gets the new path. Minimised (7)
+# rather than relying on -WindowStyle Hidden alone, so the console flashes less.
+$startup = [Environment]::GetFolderPath('Startup')
+$shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $startup 'CPU tray.lnk'))
+$shortcut.TargetPath = Join-Path $PSHOME 'powershell.exe'
+$shortcut.Arguments = "-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'cpu-tray.ps1')`""
+$shortcut.WindowStyle = 7
+$shortcut.Save()
+Write-Host "   $($shortcut.FullName)"
+
 Write-Host '== apps'
 # Last, because it is the slow, network-bound step: power and policy are in
 # place even if a download fails. One failed app does not stop the rest.

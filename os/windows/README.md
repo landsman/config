@@ -33,9 +33,10 @@ swap `main` for the branch in the URL.
 | Path | What |
 |------|------|
 | [`bootstrap.ps1`](bootstrap.ps1) | Git and the clone, for a machine that has neither, then `apply.ps1` |
-| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, the SSH server, every app in `apps.txt`, the Claude Code upgrade, Playwright's Chromium, then Rex |
+| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, the CPU tray at sign-in, the SSH server, every app in `apps.txt`, the Claude Code upgrade, Playwright's Chromium, then Rex |
 | [`authorized_keys`](authorized_keys) | The SSH keys that may sign in, written over `C:\ProgramData\ssh\administrators_authorized_keys`. See [Rex from the Mac](#rex-from-the-mac) |
 | [`sshd_config`](sshd_config) | The SSH server's config: key login only, one keys file. See [Rex from the Mac](#rex-from-the-mac) |
+| [`cpu-tray.ps1`](cpu-tray.ps1) | A tray icon with the CPU load and the process behind it. See [CPU tray](#cpu-tray) |
 | [`apps.txt`](apps.txt) | The apps, as winget ids |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Windows, and what it costs to fix: Smart App Control, SmartScreen, `sh`, GRUB, first-run git and `gh` |
 | [`forgejo-mcp.ps1`](forgejo-mcp.ps1) | Registers the Forgejo MCP server on the Pi with Claude Code, with this device's sign-in client. Run by hand, not elevated |
@@ -197,6 +198,37 @@ directly, because only SYSTEM may write that key. That command sets the mode
 for whichever power source is in use, so run the script plugged in. The battery
 side is Balanced by default; if Settings shows something else there, change it
 once by hand.
+
+## CPU tray
+
+On 2026-12-04 the fan spun up with nothing open that could explain it. The
+cause was a Windows Update preview install: `DismHost` and `TiWorker` were
+running, and Defender (`MsMpEng`) was scanning the files they unpacked. Neither
+shows a CPU figure in `Get-Process` without elevation, and the fan gives no hint
+which process is behind it.
+
+[`cpu-tray.ps1`](cpu-tray.ps1) puts the answer in the tray:
+
+- **The icon** is the whole-machine CPU load, counted the way Task Manager
+  counts it. It is grey when quiet, orange from half the alert threshold, and red
+  above the threshold.
+- **Hover** for the top process. **Click** (either button) for the top ten.
+  Processes are grouped by name, so twenty `chrome.exe` show as one line. The
+  usual background suspects also say what they are doing, e.g. *Windows Update
+  installing*.
+- **A notification** comes when the load averages 20% or more for a minute,
+  naming the top three. It comes once per busy spell, and not again until the
+  load drops below 70% of the threshold.
+
+The icon stays on the taskbar rather than behind the overflow arrow. The script
+sets that itself, through the same `IsPromoted` value that Settings → Personalisation
+→ Taskbar → Other system tray icons writes, so it holds on a fresh machine too.
+
+It reads the Process performance counters, which cover protected processes too,
+in one call per tick. That costs about 0.2% of the machine. The thresholds are
+parameters at the top of the script. `apply.ps1` adds a *CPU tray* shortcut to
+the Startup folder; to stop it starting, delete that shortcut. To quit it for the
+current session, use *Quit* in its menu.
 
 ## Windows Update restarted the machine mid-day, without warning
 
