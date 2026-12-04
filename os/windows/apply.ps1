@@ -179,5 +179,5 @@ if (Get-Command npx -ErrorAction SilentlyContinue) {
 }
 
 Write-Host ''
-if ($failed) { throw "winget could not install: $($failed -join ', ')" }
+if ($failed) { throw "could not install: $($failed -join ', ')" }
 Write-Host 'Done. Restart once so the Windows Update policy and Smart App Control take effect.'
