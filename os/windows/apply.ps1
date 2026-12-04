@@ -236,12 +236,23 @@ if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) {
     $step = 'install'
     try {
         $capability = 'OpenSSH.Server~~~~0.0.1.0'
-        if ((Get-WindowsCapability -Online -Name $capability).State -ne 'Installed') {
+        $state = (Get-WindowsCapability -Online -Name $capability).State
+        if ($state -ne 'Installed' -and $state -ne 'InstallPending') {
             Add-WindowsCapability -Online -Name $capability | Out-Null
+            $state = (Get-WindowsCapability -Online -Name $capability).State
         }
+        # Windows 11 stages the capability and finishes it on the next boot, so
+        # a first run leaves it InstallPending: sshd.exe is not on disk yet and
+        # there is no sshd service to configure. Read the state back rather than
+        # the RestartNeeded of Add-WindowsCapability, which says nothing on a run
+        # that found it already staged. Everything below still runs, so sshd is
+        # locked down before the restart first starts it.
+        $restartNeeded = $state -ne 'Installed'
 
         # First, before anything below can throw: the rule the install adds
-        # opens port 22 to the whole local network.
+        # opens port 22 to the whole local network. A deferred install adds it
+        # at the restart, after this run; the run that starts sshd is then the
+        # one that disables it, so the rule is never open with sshd listening.
         $step = 'firewall'
         $defaultRule = Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue
         if ($defaultRule) { $defaultRule | Disable-NetFirewallRule }
@@ -311,6 +322,9 @@ if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) {
 
         # A restart ends every open SSH session, a Rex one included.
         $step = 'service'
+        if ($restartNeeded) {
+            throw 'OpenSSH Server is staged but needs a restart to finish installing: restart, then run this again to start sshd'
+        }
         Set-Service sshd -StartupType Automatic
         if ((Get-Service sshd).Status -ne 'Running') {
             Start-Service sshd

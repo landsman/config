@@ -83,7 +83,10 @@ same user, when an elevated SSH login started the server, is still to be checked
 on the machine. `apply.ps1` does the Windows half, and locks sshd down before it first
 starts:
 
-- **OpenSSH Server** installed and set to start at boot.
+- **OpenSSH Server** installed and set to start at boot. Windows 11 stages the
+  capability and finishes it on the next boot, so the first run ends by asking
+  for a restart: everything below is already in place by then, and the run after
+  the restart is the one that starts sshd.
 - **Key login only**, from [`sshd_config`](sshd_config): no passwords, and one
   keys file for every account instead of each user's own `~\.ssh`, which any
   process running as that user could add a key to.
