@@ -127,13 +127,18 @@ if ((git config --global --get-all include.path) -notcontains $gitconfig) {
     Invoke-Native git 'config', '--global', '--add', 'include.path', $gitconfig
 }
 Write-Host "   $gitconfig"
-# user.email in the repo is a placeholder, and the include makes it look set,
-# so a commit would carry a bogus address rather than refuse outright. The
-# guard `make git` has, minus the prompt: not fatal, because the rest of the
-# run is still worth having.
+# .gitconfig carries no address any more, so an unset one stops the commit at
+# "Author identity unknown" rather than borrowing a placeholder from the repo.
+# The `*` arm is still worth keeping: it catches a machine whose own global
+# config holds the old placeholder, which is the one place nothing here can
+# reach. The guard `make git` has, minus the prompt: not fatal, because the
+# rest of the run is still worth having.
 $email = git config --get user.email
-if ([string]::IsNullOrEmpty($email) -or $email.Contains('*')) {
-    Write-Host '   user.email is still the repo placeholder. Set it:'
+if ([string]::IsNullOrEmpty($email)) {
+    Write-Host '   no user.email on this machine. Set it:'
+    Write-Host '      git config --global user.email <the address on the other machines>'
+} elseif ($email.Contains('*')) {
+    Write-Host "   user.email is still the old placeholder '$email'. Set it:"
     Write-Host '      git config --global user.email <the address on the other machines>'
 } else {
     Write-Host "   $email"
@@ -151,6 +156,106 @@ if (-not $env:BRAIN_DIR) {
     Write-Host "   forbidden names: $names is MISSING, every commit will be refused until it is there"
 } else {
     Write-Host "   forbidden names: $names"
+}
+
+Write-Host '== git signing'
+# commit.gpgsign and gpg.format = ssh arrive with the include, so a commit here
+# is signed or it is not a commit: with no key configured git stops at "either
+# user.signingkey or gpg.ssh.defaultKeyCommand needs to be configured".
+# Answering that with --no-gpg-sign is how unsigned commits get made, so this
+# step exists to leave nothing to answer. The three values are what the `git`
+# target in the Makefile writes on the other OSes.
+#
+# Two OpenSSH installs sit on this machine and they do not share an agent: the
+# one git ships (MSYS, a Unix socket named by SSH_AUTH_SOCK) and the Windows
+# one (a named pipe, served by the ssh-agent service). Measured with a key held
+# in a Git Bash agent: git's own ssh-keygen signs with it, the native one
+# answers "No private key found for public key". Only the service agent
+# outlives the shell that started it and survives a reboot, which is what
+# signing from an IDE needs, so gpg.ssh.program points at the native
+# ssh-keygen, the half that can reach it.
+#
+# The private key stays in 1Password. This wires up everything around it, and
+# says what is missing while it is not here.
+$ssh = Join-Path $HOME '.ssh'
+$key = Join-Path $ssh 'landsman_git_signing'
+$signers = Join-Path $ssh 'allowed_signers'
+$openssh = Join-Path $env:SystemRoot 'System32\OpenSSH'
+$keygen = Join-Path $openssh 'ssh-keygen.exe'
+$sshAdd = Join-Path $openssh 'ssh-add.exe'
+$sep = [IO.Path]::DirectorySeparatorChar
+Invoke-Native git 'config', '--global', 'user.signingkey', "$key.pub".Replace($sep, '/')
+Invoke-Native git 'config', '--global', 'gpg.ssh.allowedSignersFile', $signers.Replace($sep, '/')
+Write-Host "   $("$key.pub".Replace($sep, '/'))"
+# Skipped rather than guessed when the native OpenSSH is not installed: a
+# gpg.ssh.program that does not exist fails every commit, which is worse than
+# leaving git with the one it ships.
+if (Test-Path $keygen) {
+    Invoke-Native git 'config', '--global', 'gpg.ssh.program', $keygen.Replace($sep, '/')
+    Write-Host "   $($keygen.Replace($sep, '/'))"
+} else {
+    Write-Host "   no OpenSSH at $openssh, leaving gpg.ssh.program alone"
+}
+if (-not (Test-Path "$key.pub")) {
+    Write-Host "   no key at $key.pub"
+    Write-Host '      restore landsman_git_signing from 1Password into .ssh, both'
+    Write-Host '      halves, then run this again'
+} elseif (-not (Test-Path $keygen)) {
+    Write-Host '   key is here, but the agent it belongs in needs the native OpenSSH'
+} else {
+    # The agent is a service here, not something a login shell starts, and it
+    # ships Disabled. Once it holds the key it keeps it across reboots, which
+    # is the whole reason to prefer it over the one git ships.
+    $svc = Get-Service ssh-agent -ErrorAction SilentlyContinue
+    if (-not $svc) {
+        Write-Host '   no ssh-agent service; commits will ask for the passphrase'
+    } else {
+        if ($svc.StartType -eq 'Disabled') { Set-Service ssh-agent -StartupType Automatic }
+        if ($svc.Status -ne 'Running') { Start-Service ssh-agent }
+        # Guarded on the fingerprint, because ssh-add prompts for the
+        # passphrase and a step that prompts on every run is a step that gets
+        # skipped.
+        #
+        # No 2>&1 on either call, deliberately. ssh-add reports on stderr, and
+        # under $ErrorActionPreference = 'Stop' redirecting a native command's
+        # stderr into the success stream raises a terminating
+        # NativeCommandError and takes the whole run down; left alone it just
+        # prints, which is wanted here anyway because it says why the agent
+        # could not be reached. -join makes the comparison a string: -notmatch
+        # over an *array* returns the lines that did not match, a truthy result
+        # even when one of them did.
+        $fingerprint = (& $keygen '-lf' "$key.pub").Split(' ')[1]
+        $held = (& $sshAdd '-l') -join "`n"
+        if ($held -notmatch [regex]::Escape($fingerprint)) {
+            & $sshAdd $key
+            $held = (& $sshAdd '-l') -join "`n"
+        }
+        # Read back rather than trusting the add: an exit code says the command
+        # ran, not that the agent took the key, and "agent holds" is a claim
+        # that gets believed for months.
+        if ($held -match [regex]::Escape($fingerprint)) {
+            Write-Host "   agent holds $fingerprint"
+        } else {
+            Write-Host '   not in the agent; every commit will ask for the passphrase'
+        }
+    }
+    # The signer line is what verifies a signature locally. Without it git
+    # answers "No principal matched" on its own commits, and
+    # `git log --show-signature` reads as if the signing never worked.
+    if ([string]::IsNullOrEmpty($email)) {
+        Write-Host '   no signer line yet: it is keyed by the address set above'
+    } else {
+        $pub = (Get-Content "$key.pub" -Raw).Trim() -split '\s+'
+        $line = "$email $($pub[0]) $($pub[1])"
+        if ((Test-Path $signers) -and (Get-Content $signers) -contains $line) {
+            Write-Host "   $signers"
+        } else {
+            Add-Content $signers $line
+            Write-Host "   $signers  (added)"
+            Write-Host '      add it as a *signing* key at https://github.com/settings/ssh/new :'
+            Get-Content "$key.pub" | ForEach-Object { Write-Host "      $_" }
+        }
+    }
 }
 
 Write-Host '== agents'
