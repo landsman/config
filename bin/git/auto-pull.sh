@@ -31,6 +31,14 @@ set -euo pipefail
 export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=60
 ssh_options="-o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=15 -o ServerAliveCountMax=2"
 here=$(cd "$(dirname "$0")" && pwd)
+# A systemd user service sees SSH_AUTH_SOCK only when the desktop exported it
+# there. Without it every fetch of an ssh remote fails, so look for the agents
+# Kubuntu and Omarchy start: openssh's own unit, then the desktop keyring's.
+if [ -z "${SSH_AUTH_SOCK:-}" ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+	for sock in "$XDG_RUNTIME_DIR/ssh-agent.socket" "$XDG_RUNTIME_DIR/openssh_agent" "$XDG_RUNTIME_DIR/gcr/ssh" "$XDG_RUNTIME_DIR/keyring/ssh"; do
+		if [ -S "$sock" ]; then export SSH_AUTH_SOCK=$sock && break; fi
+	done
+fi
 
 log() { echo "$(date '+%F %T') $*"; }
 

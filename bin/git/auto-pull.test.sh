@@ -13,7 +13,7 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 HOME="$t"
 g() { git -c user.name=t -c user.email=t@t "$@"; }
 run() { /bin/bash "$pull" "$@" 2>&1; }
 
-cases="kept clashing staged unpushed feature shadowed renamed accented folder quiet locked listed nomain"
+cases="agent kept clashing staged unpushed feature shadowed renamed accented folder quiet locked listed nomain"
 states="MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply"
 g init -q --bare -b main "$t/origin.git"
 g clone -q "$t/origin.git" "$t/seed" 2>/dev/null
@@ -90,15 +90,26 @@ check "a missing folder fails the run" code 1 "$t/missing"
 check "a folder that is no repo fails the run" code 1 "$t/notgit"
 check "a folder inside a repo fails the run" code 1 "$t/kept/dir"
 
+# An ssh remote, with no SSH_AUTH_SOCK, as a systemd user service may start:
+# the agent's socket is found, and a stub ssh records what it was handed.
+mkdir -p "$t/stub" "$t/run/gcr"
+perl -MIO::Socket::UNIX -e 'IO::Socket::UNIX->new(Local => $ARGV[0], Listen => 1) or die' "$t/run/gcr/ssh"
+printf '#!/bin/sh\necho "${SSH_AUTH_SOCK:-}" >"$T/ssh.log"\nfor last; do :; done\nexec sh -c "$last"\n' >"$t/stub/ssh"
+chmod +x "$t/stub/ssh"
+g -C "$t/agent" remote set-url origin "host:$t/origin.git" && g -C "$t/agent" config core.sshCommand "$t/stub/ssh"
+T=$t XDG_RUNTIME_DIR="$t/run" SSH_AUTH_SOCK='' run "$t/agent" >/dev/null || true
+check "an ssh remote is fetched without SSH_AUTH_SOCK" content agent file two
+check "through the desktop keyring's agent" grep -qx "$t/run/gcr/ssh" "$t/ssh.log"
+
 # toggle, against a fake launchd: launchctl logs its calls, `print` answers
 # whether the job is loaded from $t/loaded.
-mkdir "$t/stub"
-printf '#!/bin/sh\necho Darwin\n' >"$t/stub/uname"
+printf '#!/bin/sh\necho "${UNAME:-Darwin}"\n' >"$t/stub/uname"
 printf '#!/bin/sh\necho "$*" >>"$T/launchctl.log"\n[ "$1" != print ] || [ -e "$T/loaded" ]\n' >"$t/stub/launchctl"
-chmod +x "$t/stub/uname" "$t/stub/launchctl"
+printf '#!/bin/sh\necho "$*" >>"$T/systemctl.log"\ncase "$*" in *is-active*) [ -e "$T/loaded" ] ;; esac\n' >"$t/stub/systemctl"
+chmod +x "$t/stub/uname" "$t/stub/launchctl" "$t/stub/systemctl"
 # The job runs ~/projects/landsman/config, so toggle runs from there too.
 mkdir -p "$t/projects/landsman" && ln -s "$(cd "$(dirname "$pull")/../.." && pwd)" "$t/projects/landsman/config"
-toggle() { : >"$t/launchctl.log" && PATH="$t/stub:$PATH" T=$t /bin/bash "${2:-$t/projects/landsman/config/bin/git/auto-pull.sh}" toggle <<<"$1" 2>&1; }
+toggle() { : >"$t/launchctl.log" && : >"$t/systemctl.log" && PATH="$t/stub:$PATH" T=$t /bin/bash "${2:-$t/projects/landsman/config/bin/git/auto-pull.sh}" toggle <<<"$1" 2>&1; }
 link="$t/Library/LaunchAgents/local.auto-pull.plist"
 out=$(toggle n)
 check "toggle says it is off" said "auto-pull is off"
@@ -112,6 +123,13 @@ check "a yes turns it on" test -L "$link" -a -n "$(grep ^bootstrap "$t/launchctl
 touch "$t/loaded" && out=$(toggle y)
 check "toggle says it is on" said "auto-pull is on"
 check "a yes turns it off" test ! -e "$link" -a -z "$(grep ^bootstrap "$t/launchctl.log")"
+# The same against a fake systemd, as on Kubuntu and Omarchy.
+rm "$t/loaded" && out=$(UNAME=Linux toggle y)
+check "on Linux a yes links the units in" grep -q "^--user link .*auto-pull.service .*auto-pull.timer" "$t/systemctl.log"
+check "and starts the timer" grep -qx -- "--user enable --now auto-pull.timer" "$t/systemctl.log"
+touch "$t/loaded" && out=$(UNAME=Linux toggle y)
+check "on Linux toggle says it is on" said "auto-pull is on"
+check "and a yes stops the timer" grep -qx -- "--user disable --now auto-pull.timer" "$t/systemctl.log"
 
 run >/dev/null || true
 check "the last line of ~/.config/auto-pull.conf is pulled without a newline" content listed file two
