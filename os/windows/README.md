@@ -212,7 +212,8 @@ which process is behind it.
 - **The icon** is the whole-machine CPU load, counted the way Task Manager
   counts it. It is grey when quiet, orange from half the alert threshold, and red
   above the threshold.
-- **Hover** for the top process. **Click** (either button) for the top ten.
+- **Hover** for the clock speed and the top process. **Click** (either button)
+  for the top ten, under the speed and the nominal clock to read it against.
   Processes are grouped by name, so twenty `chrome.exe` show as one line. The
   usual background suspects also say what they are doing, e.g. *Windows Update
   installing*.
@@ -225,6 +226,14 @@ sets that itself, through the same `IsPromoted` value that Settings → Personal
 → Taskbar → Other system tray icons writes. It looks for that entry during its
 first minute only; on Windows 10, which has none, it gives up. If the icon still
 hides, flip the toggle in Settings once.
+
+The clock speed is `% Processor Performance` times the nominal clock out of the
+model name, the arithmetic behind Task Manager's *Speed*. On the T480 that is
+below the nominal clock with nothing going on and up to about 3 GHz on all-core
+turbo, so a machine that sits at its nominal clock doing nothing is one whose
+power plan is not stepping down.
+`Win32_Processor`'s `CurrentClockSpeed` is not used: it only flipped between two
+values here and never showed turbo.
 
 It reads the Process performance counters, which cover protected processes too,
 in one call per tick. The counter names are the English ones, so on another

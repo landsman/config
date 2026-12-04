@@ -62,6 +62,27 @@ $Known = @{
 $cores = [Environment]::ProcessorCount
 $category = New-Object System.Diagnostics.PerformanceCounterCategory('Process')
 
+# How hard the cores are being driven, which is what Task Manager turns into
+# its Speed figure: the nominal clock times this. Win32_Processor's
+# CurrentClockSpeed only flipped between two values here and never showed
+# turbo, so it answers "is the CPU idling down" wrong.
+$perf = $null
+try {
+    $perf = New-Object System.Diagnostics.PerformanceCounter('Processor Information', '% Processor Performance', '_Total')
+    # The first read of a rate counter has nothing to compare against.
+    $perf.NextValue() | Out-Null
+} catch {
+    # Not an English display language, most likely. The tray is worth having
+    # without the frequency.
+}
+$processor = Get-CimInstance Win32_Processor | Select-Object -First 1
+# The counter is a percentage of the nominal clock, which is the one in the
+# model name. MaxClockSpeed is the BIOS ceiling and reads high: 1896 against a
+# nominal 1700 on the T480, which would overstate every figure by 11%.
+$baseMhz = if ($processor.Name -match '([\d.]+)\s*GHz') { [double]$Matches[1] * 1000 }
+           elseif ($processor.MaxClockSpeed) { [double]$processor.MaxClockSpeed }
+           else { 0 }
+
 function Read-Sample {
     # One ReadCategory call reads every process at once, far cheaper than a
     # WMI query per tick, which would itself show up as WmiPrvSE load.
@@ -156,7 +177,9 @@ $script:last = $null
 $menu.add_Opening({
     $menu.Items.Clear()
     if ($script:last) {
-        $menu.Items.Add(('CPU {0:N0}%' -f $script:last.Total)).Enabled = $false
+        $head = 'CPU {0:N0}%' -f $script:last.Total
+        if ($script:last.Ghz) { $head += ' - {0:N1} of {1:N1} GHz' -f $script:last.Ghz, ($baseMhz / 1000) }
+        $menu.Items.Add($head).Enabled = $false
         foreach ($entry in $script:last.Top) { $menu.Items.Add((Format-Process $entry)).Enabled = $false }
         $menu.Items.Add('-') | Out-Null
     }
@@ -216,8 +239,10 @@ $timer.add_Tick({
         }
         $pct = [int][math]::Round($load.Total)
         Set-TrayIcon $pct
+        if ($perf -and $baseMhz) { $load.Ghz = $baseMhz * $perf.NextValue() / 100000 }
 
         $tip = "CPU $pct%"
+        if ($load.Ghz) { $tip += ' {0:N1} GHz' -f $load.Ghz }
         if ($load.Top.Count) { $tip += ' - ' + (Format-Process $load.Top[0]) }
         $tray.Text = if ($tip.Length -gt 63) { $tip.Substring(0, 63) } else { $tip }
 
