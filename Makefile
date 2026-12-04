@@ -954,4 +954,14 @@ git-config-test: ## check .gitconfig parses and is tab-indented
 git-config-format: ## reindent .gitconfig with tabs
 	sed -i -E 's/^[[:space:]]+/\t/' .gitconfig
 
+##@ Auto-pull
+#
+# Every 5 minutes, the repos in bin/git/auto-pull.conf are fast-forwarded to
+# their remote; what it keeps and what it skips is in bin/git/auto-pull.sh.
+#
+
+.PHONY: git-auto-pull
+git-auto-pull: ## say whether the repos in bin/git/auto-pull.conf are fast-forwarded every 5 minutes, and offer to turn it on or off
+	@bin/git/auto-pull.sh toggle
+
 .DEFAULT_GOAL := help
