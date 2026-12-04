@@ -16,7 +16,7 @@ a packet capture on the T480.
 | Advertising ID, tailored offers, third-party Spotlight content | policy | `privacy.reg` |
 | Activity history, cloud clipboard, Phone Link, cross-device apps, settings sync | policy | `privacy.reg` |
 | Online speech recognition, typing and inking sent to Microsoft | policy | `privacy.reg` |
-| Location and Find my device | policy | `privacy.reg` |
+| Location and Find my device; the time zone no longer sets itself, so set it by hand after travelling | policy | `privacy.reg` |
 | Recall, AI in Paint and Notepad | policy | `privacy.reg` |
 | OneDrive and Bing highlights in Search, location in Search | policy | `privacy.reg` |
 | Start's Recommended section and suggested sites, account nags in Start | policy | `privacy.reg` |
