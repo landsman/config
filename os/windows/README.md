@@ -217,7 +217,7 @@ which process is behind it.
   usual background suspects also say what they are doing, e.g. *Windows Update
   installing*.
 - **A notification** comes when the load averages 20% or more for a minute,
-  naming the top three. It comes once per busy spell, and not again until the
+  naming the three busiest over that minute. It comes once per busy spell, and not again until the
   load drops below 70% of the threshold.
 
 The icon stays on the taskbar rather than behind the overflow arrow. The script
