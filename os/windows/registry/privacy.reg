@@ -87,7 +87,8 @@ Windows Registry Editor Version 5.00
 "DisableSettingSyncUserOverride"=dword:00000001
 
 ; Edge: no diagnostic data, no browsing data for personalised ads and news,
-; nothing running before or after it is open. SmartScreen stays on.
+; nothing running before or after it is open. SmartScreen stays on: no-smartscreen.reg
+; leaves Edge alone.
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge]
 "DiagnosticData"=dword:00000000
 "PersonalizationReportingEnabled"=dword:00000000
