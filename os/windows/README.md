@@ -33,9 +33,10 @@ swap `main` for the branch in the URL.
 | Path | What |
 |------|------|
 | [`bootstrap.ps1`](bootstrap.ps1) | Git and the clone, for a machine that has neither, then `apply.ps1` |
-| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, the SSH server, every app in `apps.txt`, the Claude Code upgrade, Playwright's Chromium, then Rex |
+| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, the CPU tray at sign-in, the SSH server, every app in `apps.txt`, the Claude Code upgrade, Playwright's Chromium, then Rex |
 | [`authorized_keys`](authorized_keys) | The SSH keys that may sign in, written over `C:\ProgramData\ssh\administrators_authorized_keys`. See [Rex from the Mac](#rex-from-the-mac) |
 | [`sshd_config`](sshd_config) | The SSH server's config: key login only, one keys file. See [Rex from the Mac](#rex-from-the-mac) |
+| [`cpu-tray.ps1`](cpu-tray.ps1) | A tray icon with the CPU load and the process behind it. See [CPU tray](#cpu-tray) |
 | [`apps.txt`](apps.txt) | The apps, as winget ids |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Windows, and what it costs to fix: Smart App Control, SmartScreen, `sh`, GRUB, first-run git and `gh` |
 | [`forgejo-mcp.ps1`](forgejo-mcp.ps1) | Registers the Forgejo MCP server on the Pi with Claude Code, with this device's sign-in client. Run by hand, not elevated |
@@ -197,6 +198,58 @@ directly, because only SYSTEM may write that key. That command sets the mode
 for whichever power source is in use, so run the script plugged in. The battery
 side is Balanced by default; if Settings shows something else there, change it
 once by hand.
+
+## CPU tray
+
+On 2026-12-04 the fan spun up with nothing open that could explain it. The
+cause was a Windows Update preview install: `DismHost` and `TiWorker` were
+running, and Defender (`MsMpEng`) was scanning the files they unpacked. Neither
+shows a CPU figure in `Get-Process` without elevation, and the fan gives no hint
+which process is behind it.
+
+[`cpu-tray.ps1`](cpu-tray.ps1) puts the answer in the tray:
+
+- **The icon** is the whole-machine CPU load, counted the way Task Manager
+  counts it. It is grey when quiet, orange from half the alert threshold, and red
+  above the threshold.
+- **Hover** for the clock speed and the top process. **Click** (either button)
+  for the top ten, under the speed and the nominal clock to read it against.
+  Processes are grouped by name, so twenty `chrome.exe` show as one line. The
+  usual background suspects also say what they are doing, e.g. *Windows Update
+  installing*.
+- **A notification** comes when the load averages 20% or more for a minute,
+  naming the three busiest over that minute. It comes once per busy spell, and not again until the
+  load drops below 70% of the threshold.
+
+The icon stays on the taskbar rather than behind the overflow arrow. The script
+sets that itself, through the same `IsPromoted` value that Settings → Personalisation
+→ Taskbar → Other system tray icons writes. It looks for that entry during its
+first minute only; on Windows 10, which has none, it gives up. If the icon still
+hides, flip the toggle in Settings once.
+
+The clock speed is `% Processor Performance` times the nominal clock out of the
+model name, the arithmetic behind Task Manager's *Speed*. On the T480 that is
+below the nominal clock with nothing going on and up to about 3 GHz on all-core
+turbo, so a machine that sits at its nominal clock doing nothing is one whose
+power plan is not stepping down.
+`Win32_Processor`'s `CurrentClockSpeed` is not used: it only flipped between two
+values here and never showed turbo.
+
+It reads the Process performance counters, which cover protected processes too,
+in one call per tick. The counter names are the English ones, so on another
+display language every tick may fail; the tooltip then shows the error, and
+`%TEMP%\cpu-tray.log` holds it. A process that starts and exits between two
+ticks counts in the total but never in the list, so a build spawning many short
+compilers can show a high icon over a modest top ten. The thresholds are
+parameters at the top of the script.
+
+`apply.ps1` puts a *CPU tray* shortcut in the Startup folder, which is itself a
+folder inside the Start menu, so the switching is Windows' own: Start and type
+*CPU tray* runs it, *Quit* in its menu stops it, and Task Manager → *Startup
+apps* decides whether it comes back at sign-in. That toggle is a registry value
+under `StartupApproved\StartupFolder` keyed by the shortcut's file name, so it
+survives `apply.ps1` rewriting the shortcut on the next run. Deleting the
+shortcut turns it off as well, but the next run writes it back.
 
 ## Windows Update restarted the machine mid-day, without warning
 
