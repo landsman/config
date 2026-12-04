@@ -339,19 +339,29 @@ if ((Get-CimInstance Win32_OperatingSystem).ProductType -ne 1) {
 }
 
 Write-Host '== rex'
-# Not in apps.txt: it comes from Rex's own winget source, whose address is
-# shown only to signed-in testers, so it cannot be written down here. Once that
-# source is added by hand, this installs and keeps Rex like any other app.
-$rexId = 'Superlogical.RexServer.Preview'
-winget source list --name rex | Out-Null
-if ($LASTEXITCODE -ne 0) {
-    Write-Host '   skipped, no "rex" winget source: add it as https://www.superlogical.com/rex/docs/windows/installation says, then run this again'
+# Not in apps.txt: it comes from Rex's own winget source, added here as
+# https://www.superlogical.com/rex/docs/windows/installation says. A "rex"
+# source pointing anywhere else is refused, not installed from. The MSI puts
+# rex.exe on the system PATH, where an SSH login finds it.
+$rexId = 'Superlogical.RexServer'
+$rexSource = 'https://pkgs.superlogical.com/rex/winget'
+$rexSourceArg = winget source export --name rex 2>$null | ConvertFrom-Json | ForEach-Object { $_.Arg }
+if (-not $rexSourceArg) {
+    winget source add --name rex --arg $rexSource --type Microsoft.Rest --explicit --accept-source-agreements --disable-interactivity | Out-Null
+    if ($LASTEXITCODE -eq 0) { $rexSourceArg = $rexSource }
+}
+if (-not $rexSourceArg) {
+    Write-Host "   could not add the winget source $rexSource ($LASTEXITCODE)"
+    $failed += 'rex (winget source)'
+} elseif ($rexSourceArg -ne $rexSource) {
+    Write-Host "   the winget source ""rex"" points at $rexSourceArg, not $rexSource"
+    $failed += 'rex (winget source)'
 } else {
     winget list --id $rexId -e --source rex | Out-Null
     if ($LASTEXITCODE -eq 0) {
         Write-Host "   $rexId  (installed)"
     } else {
-        $out = winget install --id $rexId -e --source rex --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+        $out = winget install --id $rexId -e --source rex --installer-type msi --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
         if ($LASTEXITCODE -ne 0) {
             $out | Where-Object { $_ -match '[a-z]{3}' } | ForEach-Object { "      $_" }
             $failed += "$rexId ($LASTEXITCODE)"

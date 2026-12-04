@@ -77,11 +77,11 @@ its own build the first time it runs `npx playwright install chromium`.
 So Rex on the Mac can run and watch terminals on this Windows, as a host
 (`rex -S t480-windows ...`). The way in is SSH, which
 [Rex's docs](https://www.superlogical.com/rex/docs/windows/running) recommend
-for Windows. Rex itself, by its docs, listens only on a named pipe that just
-its owner can open; whether that pipe also keeps out unelevated processes of the
-same user, when an elevated SSH login started the server, is still to be checked
-on the machine. `apply.ps1` does the Windows half, and locks sshd down before it first
-starts:
+for Windows. Rex itself listens only on a named pipe that just its owner can
+open, and a server started from an administrator's SSH login still runs without
+administrator rights, as a normal sign-in would
+([Administrator Rights](https://www.superlogical.com/rex/docs/windows/running#administrator-rights)).
+`apply.ps1` does the Windows half, and locks sshd down before it first starts:
 
 - **OpenSSH Server** installed and set to start at boot. Windows 11 stages the
   capability and finishes it on the next boot, so the first run ends by asking
@@ -101,11 +101,11 @@ starts:
   `from=` with the same addresses, in case a rule ever lets more through.
   Until Tailscale is signed in, port 22 stays closed, and the run ends by
   saying so. Another enabled rule that opens port 22 fails the run.
-- **Rex**, `Superlogical.RexServer.Preview`, from Rex's own winget source.
-  Its address is shown only to signed-in testers, so it is not in this public
-  repo: add the source once by hand as
+- **Rex**, `Superlogical.RexServer` (the stable channel), as the MSI from
+  Rex's own winget source, which the run adds as
   [Installing on Windows](https://www.superlogical.com/rex/docs/windows/installation)
-  says, then run `apply.ps1` again. Until then the step says so and is skipped.
+  says. A source named `rex` that points elsewhere fails the run. The MSI
+  puts `rex.exe` on the system PATH, where an SSH login finds it.
 
 A run that changes `sshd_config` restarts sshd, which ends every open SSH
 session, so run `apply.ps1` at the machine, not through Rex.
