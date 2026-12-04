@@ -3,7 +3,8 @@
     One command for a fresh Windows install: Git, this repo, then apply.ps1.
 
 .DESCRIPTION
-    From an elevated PowerShell:
+    From any PowerShell; started unelevated, it asks UAC once and carries on
+    in a new elevated window:
         irm https://raw.githubusercontent.com/landsman/config/main/os/windows/bootstrap.ps1 | iex
 
     Another branch, to test a pull request before it is merged:
@@ -16,13 +17,20 @@
 
 $ErrorActionPreference = 'Stop'
 
-# #Requires does not apply to a script piped into iex, so check by hand.
+$branch = if ($env:CONFIG_BRANCH) { $env:CONFIG_BRANCH } else { 'main' }
+
+# Piped into iex there is no file to relaunch, so the elevated window runs the
+# same one-liner again. The branch goes along explicitly: an elevated process
+# does not inherit this shell's environment. -NoExit keeps its output readable.
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    throw 'Run this from an elevated PowerShell (Run as administrator).'
+    $url = "https://raw.githubusercontent.com/landsman/config/$branch/os/windows/bootstrap.ps1"
+    $cmd = "`$env:CONFIG_BRANCH = '$branch'; irm $url | iex"
+    Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', $cmd
+    Write-Host 'Not elevated: continuing in a new administrator window.'
+    return
 }
 
-$branch = if ($env:CONFIG_BRANCH) { $env:CONFIG_BRANCH } else { 'main' }
 $repo = Join-Path $HOME 'projects\landsman\config'
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
