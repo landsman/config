@@ -20,6 +20,7 @@
 [core]
 	autocrlf = input
 	excludesfile = ~/.gitignore_global
+	longpaths = true
 
 # A client's name outside the client's own repos stops the commit — see
 # bin/git/forbidden-names.sh. The list is in the private brain, not here.

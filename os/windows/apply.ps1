@@ -108,6 +108,51 @@ foreach ($reg in $regs) {
     Write-Host "   $($reg.Name)"
 }
 
+Write-Host '== git'
+# What `make git` does on macOS and Linux: add this repo's .gitconfig to the
+# global config as an include, so a pull brings new git settings with it.
+# Windows never runs make, so without this the repo's git config is never read
+# here at all, and core.longpaths goes with it. A checkout whose paths pass 260
+# characters cannot be created without that switch: the clone dies partway
+# through in "Filename too long" and leaves no index behind, so every file
+# afterwards reads as deleted. The registry value above is a different setting
+# for different tools, and git does not read it.
+# Forward slashes on purpose: inside a git config value a backslash is an
+# escape character. --get-all gives the literal include list, which is what the
+# comparison wants, and it exits 1 when there is none, so it stays out of
+# Invoke-Native.
+$repo = Split-Path (Split-Path $PSScriptRoot)
+$gitconfig = (Join-Path $repo '.gitconfig').Replace([IO.Path]::DirectorySeparatorChar, '/')
+if ((git config --global --get-all include.path) -notcontains $gitconfig) {
+    Invoke-Native git 'config', '--global', '--add', 'include.path', $gitconfig
+}
+Write-Host "   $gitconfig"
+# user.email in the repo is a placeholder, and the include makes it look set,
+# so a commit would carry a bogus address rather than refuse outright. The
+# guard `make git` has, minus the prompt: not fatal, because the rest of the
+# run is still worth having.
+$email = git config --get user.email
+if ([string]::IsNullOrEmpty($email) -or $email.Contains('*')) {
+    Write-Host '   user.email is still the repo placeholder. Set it:'
+    Write-Host '      git config --global user.email <the address on the other machines>'
+} else {
+    Write-Host "   $email"
+}
+# The include also turns on the repo's git hooks. forbidden-names refuses every
+# commit in every repo while its list is missing, and here it can only find the
+# brain through BRAIN_DIR in the environment: the drop-in fallback asks make,
+# which Windows does not have. Reported here, as `make git` does, rather than
+# found later as a refused commit in some unrelated repo.
+$names = if ($env:BRAIN_DIR) { Join-Path $env:BRAIN_DIR 'private-names.txt' }
+if (-not $env:BRAIN_DIR) {
+    Write-Host '   forbidden names: BRAIN_DIR is not set, every commit will be refused. Clone the brain, then:'
+    Write-Host "      [Environment]::SetEnvironmentVariable('BRAIN_DIR', '<its checkout>', 'User')"
+} elseif (-not (Test-Path $names)) {
+    Write-Host "   forbidden names: $names is MISSING, every commit will be refused until it is there"
+} else {
+    Write-Host "   forbidden names: $names"
+}
+
 Write-Host '== agents'
 # The agent config `make stow` links on macOS and Linux: every entry of
 # shared\.agents and shared\.claude, plus ~\.claude\rules and skills pointing
