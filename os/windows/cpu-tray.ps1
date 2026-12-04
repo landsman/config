@@ -95,8 +95,23 @@ function Get-Load($prev, $curr) {
         if ($name -eq 'Idle') { $idle = $pct; continue }
         $byName[$name] = $byName[$name] + $pct
     }
-    $top = $byName.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 10
-    @{ Total = [math]::Max(0, [math]::Min(100, 100 - $idle)); Top = @($top) }
+    @{ Total = [math]::Max(0, [math]::Min(100, 100 - $idle)); ByName = $byName; Top = @(Get-Top $byName 10) }
+}
+
+function Get-Top($byName, [int]$count) {
+    $byName.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First $count
+}
+
+function Get-SustainedTop($samples, [int]$count) {
+    # Mean per name over the alert window, so the notification names what kept
+    # the CPU busy for the minute, not whatever peaked in the last tick.
+    $sum = @{}
+    foreach ($sample in $samples) {
+        foreach ($entry in $sample.GetEnumerator()) { $sum[$entry.Key] = $sum[$entry.Key] + $entry.Value }
+    }
+    $mean = @{}
+    foreach ($entry in $sum.GetEnumerator()) { $mean[$entry.Key] = $entry.Value / $samples.Count }
+    Get-Top $mean $count
 }
 
 function Format-Process($entry) {
@@ -159,6 +174,7 @@ $tray.add_MouseUp({ if ($_.Button -eq 'Left') { $showMenu.Invoke($tray, $null) }
 
 $window = [math]::Max(1, [int]($AlertSeconds / $IntervalSeconds))
 $history = New-Object System.Collections.Generic.Queue[double]
+$byNameHistory = New-Object System.Collections.Generic.Queue[hashtable]
 $script:alerted = $false
 $script:promoted = $false
 $script:prev = Read-Sample
@@ -200,11 +216,13 @@ $timer.add_Tick({
         $tray.Text = if ($tip.Length -gt 63) { $tip.Substring(0, 63) } else { $tip }
 
         $history.Enqueue($load.Total)
+        $byNameHistory.Enqueue($load.ByName)
         while ($history.Count -gt $window) { $history.Dequeue() | Out-Null }
+        while ($byNameHistory.Count -gt $window) { $byNameHistory.Dequeue() | Out-Null }
         $avg = ($history | Measure-Object -Average).Average
         if (-not $script:alerted -and $history.Count -eq $window -and $avg -ge $AlertPercent) {
             $script:alerted = $true
-            $body = ($load.Top | Select-Object -First 3 | ForEach-Object { Format-Process $_ }) -join "`n"
+            $body = (Get-SustainedTop $byNameHistory 3 | ForEach-Object { Format-Process $_ }) -join "`n"
             $tray.ShowBalloonTip(10000, ('CPU at {0:N0}% for {1} s' -f $avg, $AlertSeconds), $body, 'Warning')
         } elseif ($script:alerted -and $avg -lt $AlertPercent * 0.7) {
             # Re-arm only once it has properly calmed down, so a load hovering
