@@ -345,7 +345,10 @@ Write-Host '== rex'
 # rex.exe on the system PATH, where an SSH login finds it.
 $rexId = 'Superlogical.RexServer'
 $rexSource = 'https://pkgs.superlogical.com/rex/winget'
-$rexSourceArg = winget source export --name rex 2>$null | ConvertFrom-Json | ForEach-Object { $_.Arg }
+# A missing source is a sentence on stdout, not JSON, so only parse a hit.
+$rexSourceArg = $null
+$exported = winget source export --name rex 2>$null
+if ($LASTEXITCODE -eq 0) { $rexSourceArg = ($exported | Out-String | ConvertFrom-Json).Arg }
 if (-not $rexSourceArg) {
     winget source add --name rex --arg $rexSource --type Microsoft.Rest --explicit --accept-source-agreements --disable-interactivity | Out-Null
     if ($LASTEXITCODE -eq 0) { $rexSourceArg = $rexSource }
