@@ -33,7 +33,7 @@ swap `main` for the branch in the URL.
 | Path | What |
 |------|------|
 | [`bootstrap.ps1`](bootstrap.ps1) | Git and the clone, for a machine that has neither, then `apply.ps1` |
-| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the agent config links, every app in `apps.txt`, the Claude Code upgrade, then Playwright's Chromium |
+| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the git config include, the agent config links, every app in `apps.txt`, the Claude Code upgrade, then Playwright's Chromium |
 | [`apps.txt`](apps.txt) | The apps, as winget ids |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Windows, and what it costs to fix: Smart App Control, SmartScreen, `sh`, GRUB, first-run git and `gh` |
 | [`forgejo-mcp.ps1`](forgejo-mcp.ps1) | Registers the Forgejo MCP server on the Pi with Claude Code, with this device's sign-in client. Run by hand, not elevated |
@@ -41,6 +41,7 @@ swap `main` for the branch in the URL.
 | [`registry/no-fast-startup.reg`](registry/no-fast-startup.reg) | Shutting down really shuts down, so the Windows volume is closed cleanly for the Linux installs |
 | [`registry/no-smart-app-control.reg`](registry/no-smart-app-control.reg) | Smart App Control off, so a binary built here can run. See [CAVEATS.md](CAVEATS.md) |
 | [`registry/no-smartscreen.reg`](registry/no-smartscreen.reg) | SmartScreen off for apps, files and Store apps, so a downloaded exe runs without "Windows protected your PC". Edge keeps it. See [CAVEATS.md](CAVEATS.md) |
+| [`registry/long-paths.reg`](registry/long-paths.reg) | Paths past 260 characters work, so a deep checkout can be cloned, built and opened |
 
 The values live at the top of `apply.ps1`, not in this README, so they cannot
 drift apart. A new registry policy is a new `.reg` file in `registry/`, and the
@@ -221,3 +222,47 @@ mount the Windows volume from Linux until it has.
 To check: `powercfg /a` still lists *Hibernate* but no longer *Fast Startup*,
 and `powercfg /q SCHEME_CURRENT SUB_SLEEP HIBERNATEIDLE` shows `0x00000000` for
 both AC and DC.
+
+## A clone died halfway with "Filename too long"
+
+A work repo here generates one migration file per changeset, inside a directory
+named after that same changeset, so the name is spelled twice in the path. The
+longest comes to 342 characters. Cloning it on Windows refused 27 files and
+then gave up:
+
+```
+error: unable to create file api/.../changesets/<long name>/ddl/<long name>.sql: Filename too long
+fatal: unable to checkout working tree
+warning: Clone succeeded, but checkout failed.
+```
+
+The clone really had succeeded; every object was there. What failed was writing
+the working tree, and because it died partway, git never wrote `.git/index` at
+all. With no index, every one of the 22 537 tracked files reads as a staged
+deletion, which looks far worse than it is. The `git restore` that git suggests
+cannot work either: there is no index to restore from.
+
+Two separate switches have to be on, and only one of them is git's:
+
+| Setting | Who reads it | Where it lives |
+|---------|--------------|----------------|
+| `core.longpaths` | git, and nothing else | [`.gitconfig`](../../.gitconfig), hooked into the global config by `apply.ps1` |
+| `LongPathsEnabled` | the Windows APIs, so Explorer, Gradle and the IDE | [`long-paths.reg`](registry/long-paths.reg) |
+
+The registry value alone does not help git, and that is the trap worth
+remembering: the machine this first happened on already had `LongPathsEnabled`
+at `1`, and the clone still failed. Git reads its own switch and nothing else.
+
+`core.longpaths` only arrives on Windows because `apply.ps1` adds this repo's
+`.gitconfig` to the global config as an include. `make git` does that on the
+other OSes, and Windows never runs make, so before this the repo's git config
+was never read here at all. The include brings `user.name` with it, but
+`user.email` in the repo is deliberately a placeholder, so `apply.ps1` prints a
+reminder rather than letting commits go out with a bogus address. See
+[CAVEATS.md](CAVEATS.md).
+
+To check: `git config --show-origin --get core.longpaths` names the repo's
+`.gitconfig`, and a fresh clone of a deep repo checks out with no *Filename too
+long*. A checkout already broken this way is repaired, once the switch is on,
+with `git reset --hard HEAD` from inside it, which rebuilds the index and the
+missing files.

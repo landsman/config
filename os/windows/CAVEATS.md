@@ -97,15 +97,32 @@ While Windows is hibernated, its NTFS volume is still in use. Resume Windows
 before booting Kubuntu or Omarchy, or at least do not mount that volume from
 Linux until it has.
 
-## Git has no identity on a fresh install
+## Git on a fresh install: the config arrives, the secrets do not
 
-The repo's `.gitconfig` is stowed on the other OSes, and Windows never stows.
-The first commit fails with *Author identity unknown*. Set it once:
+`apply.ps1` adds this repo's `.gitconfig` to the global config as an include,
+which is what `make git` does on the other OSes. Windows never runs make, and
+`make` is not installed here, so before that step the repo's git config was
+never read on Windows at all. The include brings `user.name`, `core.longpaths`,
+the aliases and the rest, and a pull keeps them current.
+
+Two things it cannot bring, because neither belongs in a public repo:
 
 ```
-git config --global user.name  "Michal Landsman"
-git config --global user.email <the address in ~/.gitconfig on the other OSes>
+git config --global user.email <the address on the other machines>
+git config --global user.signingkey ~/.ssh/landsman_git_signing.pub
+git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
 ```
+
+Until the email is set, the one in effect is the repo's placeholder
+`landsman@***`, and git commits with it rather than refusing, which is worse
+than *Author identity unknown*. `apply.ps1` prints a reminder about it at the
+end of its `== git` step.
+
+`commit.gpgsign = true` arrives with the include as well, so once the email is
+right the first commit still fails, now at signing with no key configured.
+Restore `landsman_git_signing` from 1Password, `chmod 600` the private half,
+set the three values above, and add the signer line that the `git` target in
+the [Makefile](../../Makefile) writes on the other OSes.
 
 ## `gh auth login` needs a real terminal
 

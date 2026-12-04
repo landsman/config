@@ -1,0 +1,12 @@
+Windows Registry Editor Version 5.00
+
+; Let the Windows APIs take paths past the 260-character MAX_PATH, so a deep
+; checkout can be built and opened at all. One work repo here generates
+; migration paths 342 characters long; without this, Gradle, the IDE and
+; Explorer fail on them, each with its own unhelpful error.
+; Git does not read this value. Git has its own switch, core.longpaths, which
+; lives in this repo's .gitconfig and is hooked in by apply.ps1.
+; Applies to processes started after the import.
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem]
+"LongPathsEnabled"=dword:00000001
