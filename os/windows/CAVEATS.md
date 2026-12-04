@@ -127,6 +127,35 @@ new terminal, or reload it in the one you have:
 $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
 ```
 
+## Upgrading Claude Code needs every session closed
+
+`winget upgrade Anthropic.ClaudeCode` replaces the portable `claude.exe` in
+place, and Windows does not let it delete a running one:
+
+```
+remove: Access is denied.: "C:\Users\...\WinGet\Packages\Anthropic.ClaudeCode_...\claude.exe"
+Installer failed with exit code: 0x8a150003 : Executing command failed
+```
+
+The download finishes before the install fails, so the whole transfer, 399 MB
+at 2.1.334, is spent for nothing. Close every Claude Code session, the one in
+the terminal the command is typed into included, and run it again. `apply.ps1`
+tries the upgrade on every run and prints the failure instead of stopping,
+because started from inside a session it can only fail.
+
+It is less urgent than it looks, because the CLI also updates itself. With
+winget recording 2.1.268 installed and 2.1.334 available,
+
+```
+Get-Process claude | Select-Object Path
+```
+
+listed the `WinGet\Links\claude.exe` launcher next to two processes from
+`%LOCALAPPDATA%\Claude-Data\...\claude-code\2.1.334\`, where the CLI keeps the
+versions it downloads on its own. So a session was running the newer copy while
+winget's record and `claude --version` both still said 2.1.268. The upgrade
+brings that launcher forward; it is not what keeps a session current.
+
 ## `python` is a Microsoft Store stub until Python is installed
 
 `C:\...\WindowsApps\python.exe` exists on a fresh install and opens the Store

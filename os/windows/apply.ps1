@@ -134,6 +134,25 @@ foreach ($id in $apps) {
     }
 }
 
+Write-Host '== claude code'
+# The one app upgraded on every run rather than only installed, because it
+# ships a release most days. A failure here does not fail the run, and the
+# usual one is benign: winget replaces the portable claude.exe in place, and
+# Windows will not let it delete a running one, so the upgrade ends in
+# "remove: Access is denied" whenever a session is open. That is every run
+# started from inside Claude Code. The CLI also updates itself, into
+# %LOCALAPPDATA%\Claude-Data, and that copy is the one a session runs, so what
+# winget keeps current is the launcher behind it. See CAVEATS.md.
+$out = winget upgrade --id Anthropic.ClaudeCode -e --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+switch ($LASTEXITCODE) {
+    0           { Write-Host '   upgraded' }
+    -1978335189 { Write-Host '   up to date' }  # 0x8A15002B, no applicable upgrade
+    default {
+        $out | Where-Object { $_ -match '[a-z]{3}' } | ForEach-Object { "      $_" }
+        Write-Host '   not upgraded; "Access is denied" above means a session has claude.exe open'
+    }
+}
+
 Write-Host ''
 if ($failed) { throw "winget could not install: $($failed -join ', ')" }
 Write-Host 'Done. Restart once so the Windows Update policy and Smart App Control take effect.'

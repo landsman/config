@@ -31,7 +31,7 @@ swap `main` for the branch in the URL.
 | Path | What |
 |------|------|
 | [`bootstrap.ps1`](bootstrap.ps1) | Git and the clone, for a machine that has neither, then `apply.ps1` |
-| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the agent config links, then every app in `apps.txt` |
+| [`apply.ps1`](apply.ps1) | Power plan, timeouts and power mode, every `.reg` under `registry/`, the agent config links, every app in `apps.txt`, then the Claude Code upgrade |
 | [`apps.txt`](apps.txt) | The apps, as winget ids |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Windows, and what it costs to fix: Smart App Control, SmartScreen, `sh`, GRUB, first-run git and `gh` |
 | [`forgejo-mcp.ps1`](forgejo-mcp.ps1) | Registers the Forgejo MCP server on the Pi with Claude Code, with this device's sign-in client. Run by hand, not elevated |
@@ -50,6 +50,12 @@ script picks it up without an edit.
 per line, and `apply.ps1` installs whichever are missing. It does not upgrade
 them; `winget upgrade --all` does. One app that fails to install does not stop
 the others, and the run ends with the list of those that failed.
+
+Claude Code is the exception, upgraded on every run because it ships a release
+most days. That upgrade may fail without failing the run: winget cannot replace
+a `claude.exe` that a session has open, which is every run started from inside
+Claude Code. See
+[Upgrading Claude Code needs every session closed](CAVEATS.md#upgrading-claude-code-needs-every-session-closed).
 
 | Not installable this way | Why | Instead |
 |--------------------------|-----|---------|
