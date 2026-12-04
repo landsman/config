@@ -118,8 +118,21 @@ Until the email is set, the one in effect is the repo's placeholder
 than *Author identity unknown*. `apply.ps1` prints a reminder about it at the
 end of its `== git` step.
 
-`commit.gpgsign = true` arrives with the include as well, so once the email is
-right the first commit still fails, now at signing with no key configured.
+The include turns on the repo's git hooks too. They run under Git for
+Windows' bash, with the Bun `apps.txt` installs, but `forbidden-names` refuses
+every commit in every repo until it can read the brain's `private-names.txt`.
+On Windows it finds the brain only through `BRAIN_DIR` in the environment,
+since its fallback asks make. Clone the brain, then set it once:
+
+```
+[Environment]::SetEnvironmentVariable('BRAIN_DIR', '<the brain checkout>', 'User')
+```
+
+`apply.ps1` reports which of the two is missing, as `make git` does.
+
+`commit.gpgsign = true` arrives with the include as well, so once the email
+and the brain are in place the first commit still fails, now at signing with
+no key configured.
 Restore `landsman_git_signing` from 1Password, `chmod 600` the private half,
 set the three values above, and add the signer line that the `git` target in
 the [Makefile](../../Makefile) writes on the other OSes.

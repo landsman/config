@@ -138,6 +138,20 @@ if ([string]::IsNullOrEmpty($email) -or $email.Contains('*')) {
 } else {
     Write-Host "   $email"
 }
+# The include also turns on the repo's git hooks. forbidden-names refuses every
+# commit in every repo while its list is missing, and here it can only find the
+# brain through BRAIN_DIR in the environment: the drop-in fallback asks make,
+# which Windows does not have. Reported here, as `make git` does, rather than
+# found later as a refused commit in some unrelated repo.
+$names = if ($env:BRAIN_DIR) { Join-Path $env:BRAIN_DIR 'private-names.txt' }
+if (-not $env:BRAIN_DIR) {
+    Write-Host '   forbidden names: BRAIN_DIR is not set, every commit will be refused. Clone the brain, then:'
+    Write-Host "      [Environment]::SetEnvironmentVariable('BRAIN_DIR', '<its checkout>', 'User')"
+} elseif (-not (Test-Path $names)) {
+    Write-Host "   forbidden names: $names is MISSING, every commit will be refused until it is there"
+} else {
+    Write-Host "   forbidden names: $names"
+}
 
 Write-Host '== agents'
 # The agent config `make stow` links on macOS and Linux: every entry of
