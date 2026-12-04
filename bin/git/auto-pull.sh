@@ -5,8 +5,9 @@
 # When the remote moved, the checkout is fast-forwarded with local changes left
 # in place. A change the update would overwrite is first saved as a stash
 # commit under refs/auto-pull/ (`git for-each-ref refs/auto-pull`, then
-# `git stash apply <ref>`), never on the stash stack, which every worktree
-# shares. When the remote did not move, nothing is touched.
+# `git stash apply <ref>`, and `git update-ref -d <ref>` once it is not needed),
+# never on the stash stack, which every worktree shares. When the remote did
+# not move, nothing is touched.
 #
 # Git's own merge decides what an untracked file blocks, renames and odd names
 # included; when it refuses, the saved changes go back and the run fails.
@@ -61,7 +62,7 @@ pull() { # repo
 	# stash create keeps the index and the work tree, a staged new file included.
 	backup=$(git stash create) || { log "$repo: saving local changes failed"; return 1; }
 	if [ -n "$backup" ]; then
-		git update-ref "refs/auto-pull/$(date '+%Y%m%d-%H%M%S')" "$backup" || { log "$repo: saving local changes failed"; return 1; }
+		git update-ref "refs/auto-pull/$(date '+%Y%m%d-%H%M%S')-${backup:0:7}" "$backup" || { log "$repo: saving local changes failed"; return 1; }
 		# ponytail: an editor save between stash create and this reset is lost;
 		# the window is milliseconds.
 		git reset -q --hard HEAD || { log "$repo: reset failed, changes saved as ${backup:0:7}"; return 1; }
@@ -88,6 +89,12 @@ schedule() { # on | off
 	# Linked from here rather than stowed, so a machine runs it only after `on`:
 	# launchd loads every plist in LaunchAgents at login.
 	local agents="$HOME/Library/LaunchAgents" domain job
+	# The plist and the service name this path, not wherever `on` ran from:
+	# a worktree or a second clone would link a job that runs another copy.
+	if [ "$1" = on ] && [ "$here" != "$HOME/projects/landsman/config/bin/git" ]; then
+		echo "the job runs ~/projects/landsman/config, turn it on from there, not $here" >&2
+		return 1
+	fi
 	domain="gui/$(id -u)"
 	job="$domain/local.auto-pull"
 	if [ "$(uname -s)" = Darwin ]; then

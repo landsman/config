@@ -96,13 +96,17 @@ mkdir "$t/stub"
 printf '#!/bin/sh\necho Darwin\n' >"$t/stub/uname"
 printf '#!/bin/sh\necho "$*" >>"$T/launchctl.log"\n[ "$1" != print ] || [ -e "$T/loaded" ]\n' >"$t/stub/launchctl"
 chmod +x "$t/stub/uname" "$t/stub/launchctl"
-toggle() { : >"$t/launchctl.log" && PATH="$t/stub:$PATH" T=$t /bin/bash "$pull" toggle <<<"$1" 2>&1; }
+# The job runs ~/projects/landsman/config, so toggle runs from there too.
+mkdir -p "$t/projects/landsman" && ln -s "$(cd "$(dirname "$pull")/../.." && pwd)" "$t/projects/landsman/config"
+toggle() { : >"$t/launchctl.log" && PATH="$t/stub:$PATH" T=$t /bin/bash "${2:-$t/projects/landsman/config/bin/git/auto-pull.sh}" toggle <<<"$1" 2>&1; }
 link="$t/Library/LaunchAgents/local.auto-pull.plist"
 out=$(toggle n)
 check "toggle says it is off" said "auto-pull is off"
 check "toggle changes nothing without a yes" test ! -e "$link" -a -z "$(grep -v ^print "$t/launchctl.log")"
 out=$(toggle "")
 check "an empty answer changes nothing" test ! -e "$link"
+out=$(toggle y "$pull") || true
+check "a copy other than ~/projects/landsman/config refuses to turn it on" test ! -e "$link" -a -n "$(grep 'turn it on from there' <<<"$out")"
 out=$(toggle y)
 check "a yes turns it on" test -L "$link" -a -n "$(grep ^bootstrap "$t/launchctl.log")"
 touch "$t/loaded" && out=$(toggle y)
