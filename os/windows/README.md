@@ -241,9 +241,15 @@ display language every tick may fail; the tooltip then shows the error, and
 `%TEMP%\cpu-tray.log` holds it. A process that starts and exits between two
 ticks counts in the total but never in the list, so a build spawning many short
 compilers can show a high icon over a modest top ten. The thresholds are
-parameters at the top of the script. `apply.ps1` adds a *CPU tray* shortcut to
-the Startup folder; to stop it starting, delete that shortcut. To quit it for the
-current session, use *Quit* in its menu.
+parameters at the top of the script.
+
+`apply.ps1` puts a *CPU tray* shortcut in the Startup folder, which is itself a
+folder inside the Start menu, so the switching is Windows' own: Start and type
+*CPU tray* runs it, *Quit* in its menu stops it, and Task Manager → *Startup
+apps* decides whether it comes back at sign-in. That toggle is a registry value
+under `StartupApproved\StartupFolder` keyed by the shortcut's file name, so it
+survives `apply.ps1` rewriting the shortcut on the next run. Deleting the
+shortcut turns it off as well, but the next run writes it back.
 
 ## Windows Update restarted the machine mid-day, without warning
 
