@@ -10,7 +10,9 @@ in one machine's registry.
 
 ## Apply
 
-On a fresh install, from an elevated PowerShell:
+On a fresh install, from any PowerShell. Started without administrator rights,
+each script asks UAC once and carries on in a new elevated window, which stays
+open so its output can be read:
 
 ```
 irm https://raw.githubusercontent.com/landsman/config/main/os/windows/bootstrap.ps1 | iex
