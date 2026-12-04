@@ -1,0 +1,13 @@
+Windows Registry Editor Version 5.00
+
+; Turn SmartScreen off for apps and files, and for Microsoft Store apps:
+; no "Windows protected your PC" on an exe that has no reputation yet.
+; The values the Windows Security toggles write, not the Group Policy ones,
+; so there is no "managed by your organization" and the toggles still work.
+; SmartScreen in Edge stays on. See os/windows/CAVEATS.md.
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer]
+"SmartScreenEnabled"="Off"
+
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\AppHost]
+"EnableWebContentEvaluation"=dword:00000000
