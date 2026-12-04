@@ -26,6 +26,7 @@ cannot — from the vendors' own apt repos, except where the table says otherwis
 | Stripe CLI | `stripe` | `packages.stripe.dev` — one `stable` suite, not a codename |
 | Discord | `discord` | **none** — the vendor `.deb`, see below |
 | Claude Desktop | `claude-desktop-unofficial` | `pkg.claude-desktop-debian.dev` — a third-party repackage, not Anthropic's own repo, see below |
+| Rex | `rex` | `pkgs.superlogical.com/rex/apt`, pinned to priority 1001, see below |
 | VLC | `vlc` | **none needed** — in the Ubuntu archive |
 | LibreOffice | `libreoffice` | **none needed** — in the Ubuntu archive |
 | Telegram | `org.telegram.desktop` | **none** — Flathub, not apt at all, see below |
@@ -106,6 +107,18 @@ helper drops back to `$SUDO_USER` for the install, or it would land in root's
 flatpak scope instead of yours. Whether it is already there is `flatpak list`
 grepped for the id in your scope, because the bundle ships no stable application
 id to match on exactly.
+
+### Rex, pinned over its namesake
+
+Ubuntu's archive has an unrelated Perl tool packaged as `rex`, (R)?ex, at a
+version above every Rex release. So the installer writes
+`/etc/apt/preferences.d/rex`, the same file Rex's own install script writes:
+Rex's origin at priority 1001, any other `rex` at -1. The second record is
+what keeps unattended-upgrades, which ignores the first, from swapping the Perl
+one in. Only the server and CLI install; none runs as a service, and an
+`ssh://` connection from Rex on the Mac starts one, as on
+[Windows](../windows/README.md#rex-from-the-mac). If `rex -v` ever prints
+(R)?ex, run `apt-cache policy rex` to see which rule outranked the pin.
 
 ### Not installable this way
 
