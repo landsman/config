@@ -247,7 +247,7 @@ Two separate switches have to be on, and only one of them is git's:
 | Setting | Who reads it | Where it lives |
 |---------|--------------|----------------|
 | `core.longpaths` | git, and nothing else | [`.gitconfig`](../../.gitconfig), hooked into the global config by `apply.ps1` |
-| `LongPathsEnabled` | the Windows APIs, so Explorer, Gradle and the IDE | [`long-paths.reg`](registry/long-paths.reg) |
+| `LongPathsEnabled` | the Windows APIs, for apps that declare themselves long-path aware: Gradle and the IDE, not Explorer | [`long-paths.reg`](registry/long-paths.reg) |
 
 The registry value alone does not help git, and that is the trap worth
 remembering: the machine this first happened on already had `LongPathsEnabled`
@@ -265,4 +265,5 @@ To check: `git config --show-origin --get core.longpaths` names the repo's
 `.gitconfig`, and a fresh clone of a deep repo checks out with no *Filename too
 long*. A checkout already broken this way is repaired, once the switch is on,
 with `git reset --hard HEAD` from inside it, which rebuilds the index and the
-missing files.
+missing files. That throws away uncommitted changes, which a checkout that never
+finished has none of; do not run it in one that did.
