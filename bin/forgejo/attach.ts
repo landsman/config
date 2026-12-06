@@ -11,7 +11,8 @@
 //
 // The token is a Forgejo access token with issue write scope only, kept in
 // 1Password and read with `op` each run, never stored. FORGEJO_TOKEN wins when
-// set (CI); otherwise FORGEJO_TOKEN_REF names the 1Password item.
+// set (CI); otherwise FORGEJO_TOKEN_REF names the 1Password item. Making the
+// token and storing it: .docs-llm/mcp-servers.md, "The attachments token".
 import { basename } from "node:path";
 import { $ } from "bun";
 import { match, P } from "ts-pattern";
@@ -143,7 +144,16 @@ export function forgejoFrom(environment: Record<string, string | undefined>): Fo
 		environment.FORGEJO_TOKEN_REF ?? "op://Private/Forgejo attachments token/credential";
 	return {
 		url,
-		token: async () => environment.FORGEJO_TOKEN || (await $`op read ${reference}`.text()).trim(),
+		token: async () => {
+			if (environment.FORGEJO_TOKEN) return environment.FORGEJO_TOKEN;
+			const read = await $`op read ${reference}`.nothrow().quiet();
+			if (read.exitCode !== 0) {
+				throw new Error(
+					`no token at ${reference}: ${read.stderr.toString().trim()}\nset it up as .docs-llm/mcp-servers.md says, under "The attachments token"`,
+				);
+			}
+			return read.stdout.toString().trim();
+		},
 		fetch,
 	};
 }

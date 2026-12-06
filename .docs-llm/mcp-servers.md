@@ -209,6 +209,8 @@ drop-in, and `servers.test.sh` checks forgejo is in both lists while leaving
 those machine-local URLs out of the signature diff. Sign in the same way:
 `/mcps`, select forgejo.
 
+### The attachments token
+
 **Screenshots and recordings do not go through this server.** It runs on the Pi
 and cannot read this machine's files, so an attachment would have to pass
 through the agent's context as base64. [`bin/forgejo/attach.ts`](../bin/forgejo/attach.ts)

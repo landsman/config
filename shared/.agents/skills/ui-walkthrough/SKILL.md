@@ -31,7 +31,9 @@ reviewer run the branch. The picture is the cheapest proof there is.
 8. **Attach**: to the issue or the pull request, not only to the chat. Forgejo:
    `~/projects/landsman/config/bin/forgejo/attach.ts <owner>/<repo> <number> -m "<one line>" <file>...`
    uploads from disk and posts one comment showing them; it prints the comment's
-   URL. Never pass an image through the forgejo MCP as base64: about 20k tokens a
+   URL. The token is set up once, as
+   [`.docs-llm/mcp-servers.md`](../../../../.docs-llm/mcp-servers.md#the-attachments-token)
+   says. Never pass an image through the forgejo MCP as base64: about 20k tokens a
    screenshot, and a video does not fit. GitHub: `gh` cannot upload; ask the user
    to drag the file into the comment.
 9. **When it cannot be attached** (no token yet, `op` locked, GitHub): send the
