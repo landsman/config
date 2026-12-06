@@ -23,6 +23,11 @@ public. No other owner folder, repo name, product, domain or client name goes
 into anything that leaves the machine — a commit message, a PR title or body, an
 issue, a code comment, a doc, a screenshot — in this repo or any other.
 
+**The brain is the exception.** It is private, so a client, its product and
+the people at it may be named anywhere in it: pages, its index, its commit
+messages. The hook below already skips the repo that holds the list. The rule
+applies again to anything copied out of it.
+
 There is always a version that carries the same information without the name: *a
 work Go repo*, *a monorepo several agents were working in*, *a client's backend*.
 What makes the note worth writing is the shape of the problem, never whose it
@@ -77,7 +82,8 @@ moment the [brain](brain.md) rule already says to look there.
 `bin/git/forbidden-names.ts`, wired in `.gitconfig` for every repo through the
 `.sh` of the same name, whose only job is to find bun. It reads that
 same file, one `<owner> <regex>` per line, so the list never enters this repo,
-and lets each owner's names through inside that owner's own repos. A name that
+and lets each owner's names through inside that owner's own repos, and
+everywhere in the brain. A name that
 belongs to more than one folder — a client whose product sits under another
 owner's folder — lists every one of them, comma-separated (`acme,acme-holding`).
 A refused commit means reword with a placeholder, not `--no-verify`.
