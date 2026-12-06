@@ -153,6 +153,10 @@ if (-not $env:BRAIN_DIR) {
     Write-Host "   forbidden names: $names"
 }
 
+# Steps that may fail without stopping the rest add to this; the run throws
+# with the whole list at the end.
+$failed = @()
+
 Write-Host '== privacy'
 # What registry/privacy.reg cannot do on Pro. See PRIVACY.md.
 # The Copilot app and Phone Link, by exact package name, for every account and
@@ -161,9 +165,17 @@ Write-Host '== privacy'
 foreach ($name in 'Microsoft.Copilot', 'Microsoft.YourPhone') {
     $installed = @(Get-AppxPackage -AllUsers -Name $name)
     $provisioned = @(Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $name)
-    $installed | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -AllUsers }
-    $provisioned | ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName | Out-Null }
-    if ($installed -or $provisioned) { Write-Host "   removed $name" } else { Write-Host "   $name  (not installed)" }
+    if (-not ($installed -or $provisioned)) { Write-Host "   $name  (not installed)"; continue }
+    # A package in use or a busy servicing stack throws; that must not stop
+    # the SSH server and the apps below from installing.
+    try {
+        $installed | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -AllUsers }
+        $provisioned | ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName | Out-Null }
+        Write-Host "   removed $name"
+    } catch {
+        Write-Host "   could not remove ${name}: $_"
+        $failed += "remove $name"
+    }
 }
 # Bing in Start search: the policy is Enterprise only, so Search gets no
 # network instead. Local search of apps and files keeps working.
@@ -215,7 +227,6 @@ Write-Host "   $($shortcut.FullName)"
 Write-Host '== apps'
 # Last, because it is the slow, network-bound step: power and policy are in
 # place even if a download fails. One failed app does not stop the rest.
-$failed = @()
 $apps = Get-Content (Join-Path $PSScriptRoot 'apps.txt') |
     ForEach-Object { ($_ -replace '#.*', '').Trim() } | Where-Object { $_ }
 foreach ($id in $apps) {
