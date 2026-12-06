@@ -10,7 +10,8 @@ a packet capture on the T480.
 
 The per-user values (`HKEY_CURRENT_USER`) land in the account `apply.ps1` runs
 elevated as, which is mine: the UAC prompt elevates the signed-in admin, not
-another account.
+another account. Other accounts, and ones created later, get none of them; the
+app removal is the one step that reaches every account.
 
 ## Off
 

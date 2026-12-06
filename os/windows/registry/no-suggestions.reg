@@ -3,7 +3,7 @@ Windows Registry Editor Version 5.00
 ; Tips, suggested apps and ads in Start, Settings and the lock screen.
 ; Pro ignores the policies for these (Enterprise only), so these are the
 ; per-user values the Settings toggles write. Undocumented: a feature update
-; can rename or reset them, and apply.ps1 puts them back. See
+; can rename or reset them, and a re-run of apply.ps1 puts them back. See
 ; os/windows/PRIVACY.md.
 
 [HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced]
