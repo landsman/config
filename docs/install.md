@@ -9,6 +9,7 @@ make brain   # where the brain is checked out (BRAIN_DIR); every commit is refus
              # (its clone URL and the drop-in it writes are set at the top of the Makefile)
 make git     # hook in .gitconfig, set email + commit signing
 make claude  # ask for the Azure DevOps org the MCP server needs (once per machine)
+make git-auto-pull  # fast-forward this checkout to main every 5 minutes, answer y
 make hostname  # Linux: name this install from bin/hostname/names.conf (asks for root)
 make omarchy   # Omarchy: the shell plugins in os/arch/install-plugins.sh, pinned and patched
 

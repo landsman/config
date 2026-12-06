@@ -1,0 +1,10 @@
+# Pulls the repos in auto-pull.conf; started by auto-pull.timer, linked in and
+# turned on by `make git-auto-pull`. Its output is in `journalctl --user -u auto-pull`.
+[Unit]
+Description=Pull the repos in the config repo's bin/git/auto-pull.conf
+
+[Service]
+Type=oneshot
+# A oneshot has no start timeout, and one stuck fetch would stop the timer for good.
+TimeoutStartSec=4min
+ExecStart=%h/projects/landsman/config/bin/git/auto-pull.sh
