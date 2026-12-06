@@ -105,18 +105,18 @@ which is what `make git` does on the other OSes. Windows never runs make, and
 never read on Windows at all. The include brings `user.name`, `core.longpaths`,
 the aliases and the rest, and a pull keeps them current.
 
-Two things it cannot bring, because neither belongs in a public repo:
+One thing it cannot bring, because it does not belong in a public repo:
 
 ```
 git config --global user.email <the address on the other machines>
-git config --global user.signingkey ~/.ssh/landsman_git_signing.pub
-git config --global gpg.ssh.allowedSignersFile ~/.ssh/allowed_signers
 ```
 
-Until the email is set, the one in effect is the repo's placeholder
-`landsman@***`, and git commits with it rather than refusing, which is worse
-than *Author identity unknown*. `apply.ps1` prints a reminder about it at the
-end of its `== git` step.
+`.gitconfig` used to ship `landsman@***` as a placeholder, and that was worse
+than nothing: the include makes an address look configured, so git committed
+with the placeholder rather than refusing. The file carries no address any
+more, so an unset one stops at *Author identity unknown*. `apply.ps1` prints
+the reminder at the end of its `== git` step, and the `*` arm there is for a
+machine whose own global config still holds the old placeholder.
 
 The include turns on the repo's git hooks too. They run under Git for
 Windows' bash, with the Bun `apps.txt` installs, but `forbidden-names` refuses
@@ -130,12 +130,42 @@ since its fallback asks make. Clone the brain, then set it once:
 
 `apply.ps1` reports which of the two is missing, as `make git` does.
 
-`commit.gpgsign = true` arrives with the include as well, so once the email
-and the brain are in place the first commit still fails, now at signing with
-no key configured.
-Restore `landsman_git_signing` from 1Password, `chmod 600` the private half,
-set the three values above, and add the signer line that the `git` target in
-the [Makefile](../../Makefile) writes on the other OSes.
+`commit.gpgsign = true` arrives with the include as well, so once the email and
+the brain are in place the first commit still fails, now at signing:
+
+```
+fatal: either user.signingkey or gpg.ssh.defaultKeyCommand needs to be configured
+```
+
+Answering that with `--no-gpg-sign` is how unsigned commits get made, so
+`apply.ps1` has a `== git signing` step that leaves nothing to answer: it
+writes `user.signingkey`, `gpg.ssh.allowedSignersFile` and `gpg.ssh.program`,
+enables and starts the `ssh-agent` service, adds the key to it, appends the
+signer line that the `git` target in the [Makefile](../../Makefile) writes on
+the other OSes, and prints the public half to register. What it cannot do is
+produce the key, so restore `landsman_git_signing` from 1Password into
+`~\.ssh` — both halves — and run `apply.ps1` again.
+
+### The agent decides which `ssh-keygen` signs
+
+Two OpenSSH installs are on this machine and they do not share an agent: the
+one git ships (MSYS, a Unix socket named by `SSH_AUTH_SOCK`) and the Windows
+one (a named pipe, served by the `ssh-agent` service). With a key held in a Git
+Bash agent, git's own `ssh-keygen` signs with it while the native one answers
+*No private key found for public key*.
+
+Only the service agent outlives the shell that started it and survives a
+reboot, which is what a commit from the IDE needs, so `apply.ps1` enables that
+service and points `gpg.ssh.program` at the native
+`C:\Windows\System32\OpenSSH\ssh-keygen.exe`. The pairing is the part to
+remember: move the key to the other agent and signing stops, with an error that
+reads like a missing key rather than the wrong binary.
+
+**Unconfirmed until the first signed commit.** That the native `ssh-keygen`
+reaches the service agent follows from the measurement above, but it was not
+measured itself: the service ships `Disabled` and there was no key on the
+machine yet. `git log --show-signature -1` after the key is restored settles it;
+then drop this paragraph.
 
 ## `gh auth login` needs a real terminal
 

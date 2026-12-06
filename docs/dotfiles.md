@@ -16,6 +16,14 @@ Why some files are stowed, some included or sourced, and some patched — and wh
   `--apple-load-keychain`, because every login starts with an empty agent. Drop
   either and the first commit after a reboot asks for a passphrase — usually from
   the IDE, which has nowhere to ask.
+- **On Windows the agent decides which `ssh-keygen` signs** — two OpenSSH
+  installs are present and they do not share an agent: the one git ships (MSYS,
+  a Unix socket in `SSH_AUTH_SOCK`) and the Windows one (a named pipe, served by
+  the `ssh-agent` service). With a key held in a Git Bash agent, git's own
+  `ssh-keygen` signs with it and the native one answers *No private key found
+  for public key*. Only the service agent survives a reboot, so `apply.ps1`
+  enables it and points `gpg.ssh.program` at
+  `C:/Windows/System32/OpenSSH/ssh-keygen.exe` — the half that can reach it.
 - **The signing key comes from 1Password** — `make git` reads the private half
   through a secret reference (`SIGNING_KEY_REF` in the Makefile) when the file is
   missing, with `?ssh-format=openssh` because an SSH-key item reads back as
