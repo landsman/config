@@ -1,0 +1,22 @@
+# Installed by sshd.sh as /etc/ssh/sshd_config.d/10-landsman.conf. Edit it
+# here; a change on the machine is undone on the next run. sshd takes the first
+# value it reads for each setting, and the stock sshd_config includes this
+# folder at its top, so these win over the defaults below it.
+
+# One keys file for every account, owned by root. The default also trusts each
+# user's own ~/.ssh/authorized_keys, which any process running as that user can
+# add a key to.
+AuthorizedKeysFile /etc/ssh/authorized_keys
+
+# Keys only. The default lets anyone who reaches port 22 try passwords.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+
+# The default lets root in with a key, and the one keys file above would let
+# the same key in as root.
+PermitRootLogin no
+
+# A session cannot borrow the Mac's agent to reach other machines.
+AllowAgentForwarding no
+X11Forwarding no

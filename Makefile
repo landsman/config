@@ -573,6 +573,14 @@ hostname: ## name this install from bin/hostname/names.conf (Linux; asks for roo
 	@# is the raw /etc/os-release ID rather than the os/ package name.
 	@./bin/hostname/set.sh apply '$(DEVICE)'
 
+##@ SSH server
+
+.PHONY: sshd
+sshd: ## Arch: sshd with key login only, reachable over Tailscale only, for Rex from the Mac (asks for root)
+	@# By path, like omarchy below: only the Arch install takes SSH this way.
+	@# Windows has its own in os/windows/apply.ps1, the Mac none.
+	@bash os/arch/sshd.sh apply
+
 ##@ Omarchy
 
 .PHONY: omarchy
