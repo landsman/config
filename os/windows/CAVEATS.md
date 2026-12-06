@@ -161,6 +161,12 @@ service and points `gpg.ssh.program` at the native
 remember: move the key to the other agent and signing stops, with an error that
 reads like a missing key rather than the wrong binary.
 
+**Unconfirmed until the first signed commit.** That the native `ssh-keygen`
+reaches the service agent follows from the measurement above, but it was not
+measured itself: the service ships `Disabled` and there was no key on the
+machine yet. `git log --show-signature -1` after the key is restored settles it;
+then drop this paragraph.
+
 ## `gh auth login` needs a real terminal
 
 `gh auth login --web` shows a one-time code, then waits for Enter before it
