@@ -241,8 +241,10 @@ if (-not (Test-Path "$key.pub")) {
     }
     # The signer line is what verifies a signature locally. Without it git
     # answers "No principal matched" on its own commits, and
-    # `git log --show-signature` reads as if the signing never worked.
-    if ([string]::IsNullOrEmpty($email)) {
+    # `git log --show-signature` reads as if the signing never worked. Not
+    # written for the old placeholder: once the real address is set, a line
+    # keyed by the placeholder would stay in the file for good.
+    if ([string]::IsNullOrEmpty($email) -or $email.Contains('*')) {
         Write-Host '   no signer line yet: it is keyed by the address set above'
     } else {
         $pub = (Get-Content "$key.pub" -Raw).Trim() -split '\s+'
