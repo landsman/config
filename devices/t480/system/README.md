@@ -12,6 +12,7 @@ System-wide files (everything under `/`, not `$HOME`). The directory layout mirr
 | `etc/systemd/system/thinkpad-power-tune.service`        | `/etc/systemd/system/thinkpad-power-tune.service`        | Caps Intel RAPL PL1 to 20 W and max CPU frequency to 3.0 GHz at boot — without it BIOS leaves PL1 at 200 W and CPU pins at 95 °C under any sustained load (postgres, JVMs)|
 | `etc/intel-undervolt.conf`                              | `/etc/intel-undervolt.conf`                              | Undervolt offsets for i5-8350U: Core/Cache -75 mV, GPU -50 mV. Applied at boot + after resume by `intel-undervolt.service` (built from source, see Install)               |
 | `etc/modprobe.d/i915-no-psr.conf`                       | `/etc/modprobe.d/i915-no-psr.conf`                       | Sets `enable_psr=0` on `i915` — disables Panel Self Refresh. Kept as a cheap, harmless mitigation for i915 resume glitches, but **unproven on this machine**: it did not fix the black panel after resume (see Known issues). Needs `update-initramfs -u`, see Install |
+| `etc/grub.d/25_omarchy` | `/etc/grub.d/25_omarchy` | Adds Omarchy to GRUB's menu, between Kubuntu's entries and Windows, by starting Omarchy's Limine. One menu for every system; Omarchy's snapshots stay in Limine. Needs `update-grub`, see Install |
 
 ## Install
 
@@ -19,10 +20,12 @@ System-wide files (everything under `/`, not `$HOME`). The directory layout mirr
 sudo cp -r devices/t480/system/etc/. /etc/
 sudo cp -r devices/t480/system/usr/. /usr/
 sudo chmod +x /usr/lib/systemd/system-sleep/fix-validity-fingerprint
+sudo chmod +x /etc/grub.d/25_omarchy
 sudo modprobe -r thinkpad_acpi && sudo modprobe thinkpad_acpi
 sudo systemctl daemon-reload
 sudo systemctl enable --now thinkfan.service thinkpad-power-tune.service
 sudo update-initramfs -u
+sudo update-grub
 ```
 
 ## Suspend
@@ -32,9 +35,8 @@ The T480's ACPI tables do not set the low-power S0 idle flag, so the kernel
 reaches S3 by itself — 241 of 243 logged suspends entered `deep` on boots whose
 cmdline said nothing about it. S3 costs **0.39 W** on this machine, measured
 three times. A `mem_sleep_default=deep` drop-in was written to pin that and
-then dropped: it changed nothing measurable, and one more permanent
-`update-grub` in the install above is not worth a default that has never
-moved.
+then dropped: it changed nothing measurable, and a kernel argument is not
+worth carrying for a default that has never moved.
 
 ```
 cat /sys/power/mem_sleep                                                  # s2idle [deep]

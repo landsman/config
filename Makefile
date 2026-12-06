@@ -114,7 +114,7 @@ lint: ## parse every shell file without running it, type-check and format-check 
 	@# -n is parse-only, so nothing here is sourced or executed. A typo in a
 	@# stowed rc file otherwise surfaces as a broken login shell on the next
 	@# machine, which is a bad place to find out.
-	@for f in $$(git ls-files '*.sh' '.bashrc'); do echo "== $$f"; bash -n "$$f" || exit 1; done
+	@for f in $$(git ls-files '*.sh' '.bashrc' 'devices/*/system/etc/grub.d/*'); do echo "== $$f"; bash -n "$$f" || exit 1; done
 	@# Python gets the same treatment, for the same reason: ast.parse rather than
 	@# py_compile, which is also parse-only but leaves a __pycache__ behind in a
 	@# tree that has no reason to hold one.
