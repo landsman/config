@@ -97,9 +97,10 @@ function alreadyAttached(uploaded: string[]): string {
 
 /** The line a file becomes: an image shows inline; anything else (a recording)
  *  is a link, since Forgejo's Markdown does not play a video from an attachment.
- *  The name is escaped, so a `]` in it cannot close the label. */
+ *  The name is escaped, so a `]` in it cannot close the label, and a line break
+ *  cannot start a Markdown line of its own. */
 export function markdown(name: string, url: string): string {
-	const label = name.replace(/[[\]\\]/g, "\\$&");
+	const label = name.replace(/[[\]\\]/g, "\\$&").replace(/[\r\n]+/g, " ");
 	const extension = name.split(".").pop()?.toLowerCase() ?? "";
 	return match(extension)
 		.with(P.union("png", "jpg", "jpeg", "gif", "webp"), () => `![${label}](${url})`)
@@ -110,7 +111,9 @@ export function markdown(name: string, url: string): string {
  *  number go into the URL the token is sent to, so `..` or a `/` must not steer it. */
 export async function parseArguments(argv: string[]): Promise<AttachRequest> {
 	const [repository = "", number = "", ...rest] = argv;
-	if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repository) || repository.includes("..")) {
+	// A segment of dots only (`.`, `..`) is dropped or climbs when the URL is parsed.
+	const dotsOnly = repository.split("/").some((segment) => /^\.+$/.test(segment));
+	if (!/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repository) || dotsOnly) {
 		throw new UsageError(`not an <owner>/<repo>: ${repository}`);
 	}
 	if (!/^[0-9]+$/.test(number)) {
@@ -134,11 +137,17 @@ export async function parseArguments(argv: string[]): Promise<AttachRequest> {
 
 export class UsageError extends Error {}
 
-/** The Forgejo this machine talks to; the token goes nowhere but https. */
+const defaultUrl = "https://git.insuit.cz";
+
+/** The Forgejo this machine talks to; the token goes nowhere but https, and the
+ *  1Password one nowhere but the default host: another host brings its own token. */
 export function forgejoFrom(environment: Record<string, string | undefined>): Forgejo {
-	const url = environment.FORGEJO_URL ?? "https://git.insuit.cz";
+	const url = (environment.FORGEJO_URL ?? defaultUrl).replace(/\/+$/, "");
 	if (!url.startsWith("https://")) {
 		throw new UsageError(`FORGEJO_URL must be https, the token goes there: ${url}`);
+	}
+	if (url !== defaultUrl && !environment.FORGEJO_TOKEN) {
+		throw new UsageError(`FORGEJO_URL ${url} needs its own FORGEJO_TOKEN`);
 	}
 	const reference =
 		environment.FORGEJO_TOKEN_REF ?? "op://Private/Forgejo attachments token/credential";

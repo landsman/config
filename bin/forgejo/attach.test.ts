@@ -20,6 +20,12 @@ describe("expected use", () => {
 		expect(markdown("SHOT.JPEG", "https://x/a")).toBe("![SHOT.JPEG](https://x/a)");
 	});
 
+	test("a line break in a name stays inside the label", () => {
+		expect(markdown("a\n![](https://evil)\n.png", "https://x/a")).toBe(
+			"![a !\\[\\](https://evil) .png](https://x/a)",
+		);
+	});
+
 	test("a recording is a link", () => {
 		expect(markdown("flow.webm", "https://x/a")).toBe("[flow.webm](https://x/a)");
 	});
@@ -57,6 +63,28 @@ describe("expected use", () => {
 		expect(forgejo.url).toStartWith("https://");
 		expect(await forgejo.token()).toBe("from-env");
 	});
+
+	test("another host is allowed with a token of its own, without a trailing slash", () => {
+		expect(forgejoFrom({ FORGEJO_URL: "https://git.example/", FORGEJO_TOKEN: "T" }).url).toBe(
+			"https://git.example",
+		);
+	});
+
+	test("the file's bytes and name arrive at a real server", async () => {
+		const received: File[] = [];
+		using server = Bun.serve({
+			port: 0,
+			fetch: async (request) => {
+				if (request.url.endsWith("/comments")) return Response.json({ html_url: "https://x/c" });
+				received.push((await request.formData()).get("attachment") as File);
+				return Response.json({ browser_download_url: "https://x/a" });
+			},
+		});
+		const forgejo = { url: server.url.origin, token: async () => "T", fetch };
+		await attach({ repository: "o/r", number: "7", files: [shot] }, forgejo);
+		expect(received.map((file) => file.name)).toEqual(["shot.png"]);
+		expect(await received[0]!.text()).toBe("bytes");
+	});
 });
 
 describe("bad input", () => {
@@ -67,6 +95,7 @@ describe("bad input", () => {
 		[["o/r", "1", "-m", "", shot], "-m needs a text"],
 		[["o/r/../../x", "1", shot], "not an <owner>/<repo>"],
 		[["o/..", "1", shot], "not an <owner>/<repo>"],
+		[["./.", "1", shot], "not an <owner>/<repo>"],
 		[["o/r", "1/../../y", shot], "not an issue number"],
 		[[], "not an <owner>/<repo>"],
 	])("%p is refused: %s", async (argv, message) => {
@@ -78,6 +107,12 @@ describe("bad input", () => {
 	test("a plain http host never gets the token", () => {
 		expect(() => forgejoFrom({ FORGEJO_URL: "http://evil", FORGEJO_TOKEN: "T" })).toThrow(
 			"must be https",
+		);
+	});
+
+	test("the 1Password token never goes to a host from the environment", () => {
+		expect(() => forgejoFrom({ FORGEJO_URL: "https://evil.example" })).toThrow(
+			"needs its own FORGEJO_TOKEN",
 		);
 	});
 
