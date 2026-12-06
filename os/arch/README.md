@@ -11,6 +11,7 @@ The Hyprland side of whichever machine boots Arch — currently only the
 | `.config/omarchy/plugins/landsman.power/` | The power panel, patched to count both T480 batteries — temporary, see below |
 | `install-plugins.sh` | Every shell plugin this install runs, as a list `make omarchy` runs — not stowed |
 | `patches/kb.system-pulse.patch` | Separators and GB in the System Pulse bar widget — applied by that script, not stowed |
+| `sshd.sh`, `sshd_config` | The SSH server, reachable over Tailscale only, as `make sshd` runs it, not stowed |
 
 ## Shell plugins: `make omarchy`
 
@@ -62,6 +63,43 @@ here and applied on top rather than stowed over it — by `make omarchy`, which
 also sets `"separator": " · "` on the widget and restarts the shell, because a
 plugin reload alone kept the old label. Made against `d12eb18`, the commit the
 list pins.
+
+## SSH over the tailnet: `make sshd`
+
+So Rex and `ssh` on the Mac can reach this install (`rex -S t480-omarchy ...`),
+the same way they reach [the Windows half](../windows/README.md#rex-from-the-mac).
+Rex comes from the package list below; [`sshd.sh`](sshd.sh) does the rest, and
+starts sshd only once it is locked down:
+
+- **Key login only**, from [`sshd_config`](sshd_config), installed as a
+  drop-in in `/etc/ssh/sshd_config.d/`: no passwords, no root, and one keys
+  file owned by root instead of each user's `~/.ssh`, which any process running
+  as that user could add a key to. The run fails if the main config does not
+  include that folder, since the drop-in would then be ignored.
+- **The keys** from [`../windows/authorized_keys`](../windows/authorized_keys),
+  the one list for both installs, written over `/etc/ssh/authorized_keys`. A key
+  added on the machine is dropped on the next run.
+- **The tailnet only.** Omarchy turns `ufw` on with incoming traffic denied;
+  the run fails if it is off, then adds `sshd-tailnet`, a rule that lets port 22
+  in on `tailscale0` alone. Any other rule that opens port 22 (the port, the
+  `OpenSSH` profile, an all-ports rule) fails the run before sshd starts. The
+  key carries `from=` with Tailscale's ranges too, in case a rule ever lets more
+  through.
+- **Not bound to the Tailscale address.** sshd can start before tailscaled has
+  one, and would then not start at all, leaving the box unreachable until
+  someone is at it.
+
+Re-running is safe: ufw skips a rule it has, and sshd is reloaded rather than
+restarted, so open sessions, Rex's included, survive it.
+
+On the Mac, once, so the first connection, which trusts whatever host key it is
+shown, goes over Tailscale:
+
+```sh
+ssh <user>@t480-omarchy
+rex hosts add t480-omarchy ssh://<user>@t480-omarchy
+rex hosts check
+```
 
 ## Packages
 

@@ -1,5 +1,6 @@
-# Who may sign in to this Windows over SSH: apply.ps1 writes this file over
-# C:\ProgramData\ssh\administrators_authorized_keys, replacing what is there.
+# Who may sign in over SSH to the T480's Windows and Arch installs. apply.ps1
+# writes this file over C:\ProgramData\ssh\administrators_authorized_keys and
+# os/arch/sshd.sh over /etc/ssh/authorized_keys, replacing what is there.
 # from= admits the key from Tailscale addresses only, should the firewall rule
 # ever let anything else through. The homelab key, already public in
 # landsman/homelab (pollos/setup/002-users.sh).
