@@ -221,6 +221,8 @@ hold for that one job. Set up once:
    field *credential*. The script reads `op://Private/Forgejo attachments token/credential`
    (`FORGEJO_TOKEN_REF` overrides it). Nothing is written to disk.
 3. Check: `bin/forgejo/attach.sh <owner>/<repo> <number> -m test <a png>` prints a comment URL.
+   A 403 means the token was made without *issue: read and write*; a 422 with
+   a type or size in the message is the server's `[attachment]` limits, not the token.
 
 Revoking the token in Forgejo cuts the script off without touching the MCP sign-in.
 
