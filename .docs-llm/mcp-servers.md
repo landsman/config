@@ -211,7 +211,7 @@ those machine-local URLs out of the signature diff. Sign in the same way:
 
 **Screenshots and recordings do not go through this server.** It runs on the Pi
 and cannot read this machine's files, so an attachment would have to pass
-through the agent's context as base64. [`bin/forgejo/attach.sh`](../bin/forgejo/attach.sh)
+through the agent's context as base64. [`bin/forgejo/attach.ts`](../bin/forgejo/attach.ts)
 uploads from disk instead, with a token of its own, which this machine does
 hold for that one job. Set up once:
 
@@ -220,7 +220,7 @@ hold for that one job. Set up once:
 2. Store it in 1Password, vault *Private*, item **Forgejo attachments token**,
    field *credential*. The script reads `op://Private/Forgejo attachments token/credential`
    (`FORGEJO_TOKEN_REF` overrides it). Nothing is written to disk.
-3. Check: `bin/forgejo/attach.sh <owner>/<repo> <number> -m test <a png>` prints a comment URL.
+3. Check: `bin/forgejo/attach.ts <owner>/<repo> <number> -m test <a png>` prints a comment URL.
    A 403 means the token was made without *issue: read and write*; a 422 with
    a type or size in the message is the server's `[attachment]` limits, not the token.
 

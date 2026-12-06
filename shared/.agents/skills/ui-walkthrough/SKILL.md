@@ -29,7 +29,7 @@ reviewer run the branch. The picture is the cheapest proof there is.
 7. **Size**: JPEG at quality 45–55 for screenshots (about 60 KB at 390 px, 2×);
    a recording cut to the seconds that matter.
 8. **Attach**: to the issue or the pull request, not only to the chat. Forgejo:
-   `~/projects/landsman/config/bin/forgejo/attach.sh <owner>/<repo> <number> -m "<one line>" <file>...`
+   `~/projects/landsman/config/bin/forgejo/attach.ts <owner>/<repo> <number> -m "<one line>" <file>...`
    uploads from disk and posts one comment showing them; it prints the comment's
    URL. Never pass an image through the forgejo MCP as base64: about 20k tokens a
    screenshot, and a video does not fit. GitHub: `gh` cannot upload; ask the user
