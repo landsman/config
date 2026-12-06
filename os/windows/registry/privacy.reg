@@ -1,0 +1,108 @@
+Windows Registry Editor Version 5.00
+
+; What Windows sends to Microsoft, cut to what Pro honours. Every value is a
+; documented policy that applies to Pro; the ones Pro ignores
+; (AllowTelemetry=0, ConnectedSearchUseWeb, DisableWindowsConsumerFeatures,
+; the Spotlight policies) are left out on purpose. Updates, Defender, the
+; Store and activation are untouched. See os/windows/PRIVACY.md.
+
+; Diagnostic data at Required, the lowest Pro allows. 0 reads as 1 on Pro.
+; No crash report uploads, no feedback prompts.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DataCollection]
+"AllowTelemetry"=dword:00000001
+"DoNotShowFeedbackNotifications"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting]
+"Disabled"=dword:00000001
+
+; No offers tailored from diagnostic data, no third-party Spotlight content.
+[HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\CloudContent]
+"DisableTailoredExperiencesWithDiagnosticData"=dword:00000001
+"DisableThirdPartySuggestions"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo]
+"DisabledByGroupPolicy"=dword:00000001
+
+; Activity history, cloud clipboard, Phone Link and cross-device apps.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System]
+"EnableActivityFeed"=dword:00000000
+"PublishUserActivities"=dword:00000000
+"UploadUserActivities"=dword:00000000
+"AllowCrossDeviceClipboard"=dword:00000000
+"EnableMmx"=dword:00000000
+"EnableCdp"=dword:00000000
+
+; Online speech recognition, and typing and inking sent to improve them.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\InputPersonalization]
+"AllowInputPersonalization"=dword:00000000
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\TextInput]
+"AllowLinguisticDataCollection"=dword:00000000
+
+; Location, and Find my device that reports it. Also stops the time zone
+; following the laptop: set it by hand when travelling.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors]
+"DisableLocation"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\FindMyDevice]
+"AllowFindMyDevice"=dword:00000000
+
+; Recall, for a machine that has an NPU; the T480 has none.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsAI]
+"DisableAIDataAnalysis"=dword:00000001
+"AllowRecallEnablement"=dword:00000000
+
+; AI in Paint and Notepad. Paint's key really is outside Policies\Microsoft.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint]
+"DisableCocreator"=dword:00000001
+"DisableGenerativeFill"=dword:00000001
+"DisableImageCreator"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\WindowsNotepad]
+"DisableAIFeatures"=dword:00000001
+
+; Search: no OneDrive results, no Bing highlights, no location. Bing results
+; for typed queries are blocked by the firewall rule in apply.ps1, since the
+; policy for that (ConnectedSearchUseWeb) is Enterprise only.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Search]
+"AllowCloudSearch"=dword:00000000
+"EnableDynamicContentInWSB"=dword:00000000
+"AllowSearchToUseLocation"=dword:00000000
+
+; Start: no Recommended section, no suggested websites, no account nags.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Explorer]
+"HideRecommendedSection"=dword:00000001
+"HideRecommendedPersonalizedSites"=dword:00000001
+
+[HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\CurrentVersion\AccountNotifications]
+"DisableAccountNotifications"=dword:00000001
+
+; Widgets and their news feed.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Dsh]
+"AllowNewsAndInterests"=dword:00000000
+
+; Windows settings do not roam to the Microsoft account.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\SettingSync]
+"DisableSettingSync"=dword:00000002
+"DisableSettingSyncUserOverride"=dword:00000001
+
+; Edge: no diagnostic data, no browsing data for personalised ads and news,
+; nothing running before or after it is open. SmartScreen stays on: no-smartscreen.reg
+; leaves Edge alone.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge]
+"DiagnosticData"=dword:00000000
+"PersonalizationReportingEnabled"=dword:00000000
+"StartupBoostEnabled"=dword:00000000
+"BackgroundModeEnabled"=dword:00000000
+
+; Updates come from Microsoft only, never uploaded to other PCs.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization]
+"DODownloadMode"=dword:00000000
+
+; OneDrive does not sign itself in, phone home before sign-in, or move
+; Desktop and Documents into the cloud.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\OneDrive]
+"KFMBlockOptIn"=dword:00000001
+"DisableAutoConfig"=dword:00000003
+"PreventNetworkTrafficPreUserSignIn"=dword:00000001
+"DisableNewAccountDetection"=dword:00000001

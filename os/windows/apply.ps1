@@ -153,6 +153,44 @@ if (-not $env:BRAIN_DIR) {
     Write-Host "   forbidden names: $names"
 }
 
+# Steps that may fail without stopping the rest add to this; the run throws
+# with the whole list at the end.
+$failed = @()
+
+Write-Host '== privacy'
+# What registry/privacy.reg cannot do on Pro. See PRIVACY.md.
+# The Copilot app and Phone Link, by exact package name, for every account and
+# for accounts created later. A feature update can bring them back; a re-run
+# removes them again.
+foreach ($name in 'Microsoft.Copilot', 'Microsoft.YourPhone') {
+    $installed = @(Get-AppxPackage -AllUsers -Name $name)
+    $provisioned = @(Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $name)
+    if (-not ($installed -or $provisioned)) { Write-Host "   $name  (not installed)"; continue }
+    # A package in use or a busy servicing stack throws; that must not stop
+    # the SSH server and the apps below from installing.
+    try {
+        $installed | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -AllUsers }
+        $provisioned | ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName | Out-Null }
+        Write-Host "   removed $name"
+    } catch {
+        Write-Host "   could not remove ${name}: $_"
+        $failed += "remove $name"
+    }
+}
+# Bing in Start search: the policy is Enterprise only, so Search gets no
+# network instead. Local search of apps and files keeps working.
+$searchHost = Join-Path $env:windir 'SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe'
+$rule = 'config-block-searchhost'
+if (-not (Test-Path $searchHost)) {
+    # Windows Server in CI has no SearchHost; on a client it means the path moved.
+    Write-Host "   skipped the Search firewall rule, no $searchHost"
+} else {
+    Get-NetFirewallRule -Name $rule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    New-NetFirewallRule -Name $rule -DisplayName 'Block Windows Search from the internet' `
+        -Direction Outbound -Action Block -Program $searchHost | Out-Null
+    Write-Host '   Search blocked from the internet'
+}
+
 Write-Host '== agents'
 # The agent config `make stow` links on macOS and Linux: every entry of
 # shared\.agents and shared\.claude, plus ~\.claude\rules and skills pointing
@@ -189,7 +227,6 @@ Write-Host "   $($shortcut.FullName)"
 Write-Host '== apps'
 # Last, because it is the slow, network-bound step: power and policy are in
 # place even if a download fails. One failed app does not stop the rest.
-$failed = @()
 $apps = Get-Content (Join-Path $PSScriptRoot 'apps.txt') |
     ForEach-Object { ($_ -replace '#.*', '').Trim() } | Where-Object { $_ }
 foreach ($id in $apps) {
@@ -392,4 +429,4 @@ if (-not $rexSourceArg) {
 
 Write-Host ''
 if ($failed) { throw "could not set up: $($failed -join ', ')" }
-Write-Host 'Done. Restart once so the Windows Update policy and Smart App Control take effect.'
+Write-Host 'Done. Restart once so the Windows Update, Smart App Control and privacy policies take effect.'
