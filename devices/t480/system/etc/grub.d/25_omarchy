@@ -1,0 +1,17 @@
+#!/bin/sh
+# Omarchy in Kubuntu's GRUB menu, so one screen boots every system on the disk.
+# Omarchy keeps its kernels in UKIs on the shared ESP and its root in LUKS, which
+# os-prober cannot see, so this hands over to Omarchy's own Limine instead: its
+# snapshots and kernel updates keep working untouched.
+# 25 sorts after 10_linux (Kubuntu, Advanced options) and before 30_os-prober
+# (Windows), which is the order the menu shows.
+set -e
+
+cat <<'EOF'
+menuentry "Omarchy" --class arch {
+	insmod part_gpt
+	insmod fat
+	search --no-floppy --file --set=root /EFI/limine/limine_x64.efi
+	chainloader /EFI/limine/limine_x64.efi
+}
+EOF
