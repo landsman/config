@@ -13,7 +13,8 @@ check() {
 	shift
 	if "$@"; then echo "ok   $behaviour"; else echo "FAIL $behaviour"; rc=1; fi
 }
-mode() { stat -f %Lp "$1" 2>/dev/null || stat -c %a "$1"; }
+# GNU first: GNU stat takes -f too, for the filesystem, and answers something else.
+mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }
 
 mkdir -p "$t/bin"
 cat >"$t/bin/op" <<'STUB'
