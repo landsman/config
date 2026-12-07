@@ -220,9 +220,12 @@ hold for that one job. Set up once:
 1. On git.insuit.cz, *Settings → Applications → Generate new token*, named
    `agent attachments <device>`, scope **issue: read and write** only.
 2. Store it in 1Password, vault *Private*, item **Forgejo attachments token**,
-   field *credential*. The script reads `op://Private/Forgejo attachments token/credential`
-   (`FORGEJO_TOKEN_REF` overrides it). Nothing is written to disk.
-3. Check: `bin/forgejo/attach.ts <owner>/<repo> <number> -m test <a png>` prints a comment URL.
+   field *credential*.
+3. `make claude` copies it from there once, one Touch ID, into
+   `~/.config/forgejo-attach/token` (mode 600). The script reads that file, so
+   an agent working alone never waits on a prompt; `FORGEJO_ATTACH_TOKEN` wins
+   when set. A rotated token: delete the file, run `make claude` again.
+4. Check: `bin/forgejo/attach.ts <owner>/<repo> <number> -m test <a png>` prints a comment URL.
    A 403 means the token was made without *issue: read and write*; a 422 with
    a type or size in the message is the server's `[attachment]` limits, not the token.
 

@@ -10,11 +10,13 @@
 // at all. This uploads straight from disk.
 //
 // The token is a Forgejo access token with issue write scope only, kept in
-// 1Password and read with `op` each run, never stored. FORGEJO_TOKEN wins when
-// set (CI); otherwise FORGEJO_TOKEN_REF names the 1Password item. Making the
-// token and storing it: .docs-llm/mcp-servers.md, "The attachments token".
-import { basename } from "node:path";
-import { $ } from "bun";
+// 1Password and copied out of it once by `make claude`
+// (bin/forgejo/attach-token.sh) into ~/.config/forgejo-attach/token, because an
+// agent working alone cannot answer a Touch ID prompt on every run.
+// FORGEJO_ATTACH_TOKEN wins when set. Making the token:
+// .docs-llm/mcp-servers.md, "The attachments token".
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
 import { match, P } from "ts-pattern";
 import { warn } from "@lib/term";
 
@@ -140,28 +142,27 @@ export class UsageError extends Error {}
 const defaultUrl = "https://git.insuit.cz";
 
 /** The Forgejo this machine talks to; the token goes nowhere but https, and the
- *  1Password one nowhere but the default host: another host brings its own token. */
+ *  stored one nowhere but the default host: another host brings its own token. */
 export function forgejoFrom(environment: Record<string, string | undefined>): Forgejo {
 	const url = (environment.FORGEJO_URL ?? defaultUrl).replace(/\/+$/, "");
 	if (!url.startsWith("https://")) {
 		throw new UsageError(`FORGEJO_URL must be https, the token goes there: ${url}`);
 	}
-	if (url !== defaultUrl && !environment.FORGEJO_TOKEN) {
-		throw new UsageError(`FORGEJO_URL ${url} needs its own FORGEJO_TOKEN`);
+	if (url !== defaultUrl && !environment.FORGEJO_ATTACH_TOKEN) {
+		throw new UsageError(`FORGEJO_URL ${url} needs its own FORGEJO_ATTACH_TOKEN`);
 	}
-	const reference =
-		environment.FORGEJO_TOKEN_REF ?? "op://Private/Forgejo attachments token/credential";
+	const stored = join(environment.HOME ?? homedir(), ".config/forgejo-attach/token");
 	return {
 		url,
 		token: async () => {
-			if (environment.FORGEJO_TOKEN) return environment.FORGEJO_TOKEN;
-			const read = await $`op read ${reference}`.nothrow().quiet();
-			if (read.exitCode !== 0) {
+			if (environment.FORGEJO_ATTACH_TOKEN) return environment.FORGEJO_ATTACH_TOKEN;
+			const token = (await Bun.file(stored).exists()) ? (await Bun.file(stored).text()).trim() : "";
+			if (!token) {
 				throw new Error(
-					`no token at ${reference}: ${read.stderr.toString().trim()}\nset it up as .docs-llm/mcp-servers.md says, under "The attachments token"`,
+					`no token at ${stored}: run make claude, which copies it from 1Password once (.docs-llm/mcp-servers.md, "The attachments token")`,
 				);
 			}
-			return read.stdout.toString().trim();
+			return token;
 		},
 		fetch,
 	};

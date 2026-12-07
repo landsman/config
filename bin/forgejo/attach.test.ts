@@ -1,8 +1,8 @@
 // What attach.ts would get wrong silently: the token sent somewhere else, a bad
-// argument asking 1Password for nothing, a missing URL posted as a broken
+// argument reaching the network, a missing URL posted as a broken
 // picture with success reported, and a failed upload hiding what it left behind.
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { attach, forgejoFrom, markdown, parseArguments, UsageError } from "@bin/forgejo/attach";
@@ -58,16 +58,23 @@ describe("expected use", () => {
 		);
 	});
 
-	test("the token comes from FORGEJO_TOKEN when set, and the host defaults to https", async () => {
-		const forgejo = forgejoFrom({ FORGEJO_TOKEN: "from-env" });
+	test("the token comes from FORGEJO_ATTACH_TOKEN when set, and the host defaults to https", async () => {
+		const forgejo = forgejoFrom({ FORGEJO_ATTACH_TOKEN: "from-env" });
 		expect(forgejo.url).toStartWith("https://");
 		expect(await forgejo.token()).toBe("from-env");
 	});
 
+	test("otherwise from the file make claude wrote, without its line break", async () => {
+		const home = join(directory, "home");
+		mkdirSync(join(home, ".config/forgejo-attach"), { recursive: true });
+		writeFileSync(join(home, ".config/forgejo-attach/token"), "stored\n");
+		expect(await forgejoFrom({ HOME: home }).token()).toBe("stored");
+	});
+
 	test("another host is allowed with a token of its own, without a trailing slash", () => {
-		expect(forgejoFrom({ FORGEJO_URL: "https://git.example/", FORGEJO_TOKEN: "T" }).url).toBe(
-			"https://git.example",
-		);
+		expect(
+			forgejoFrom({ FORGEJO_URL: "https://git.example/", FORGEJO_ATTACH_TOKEN: "T" }).url,
+		).toBe("https://git.example");
 	});
 
 	test("the file's bytes and name arrive at a real server", async () => {
@@ -105,15 +112,20 @@ describe("bad input", () => {
 	});
 
 	test("a plain http host never gets the token", () => {
-		expect(() => forgejoFrom({ FORGEJO_URL: "http://evil", FORGEJO_TOKEN: "T" })).toThrow(
+		expect(() => forgejoFrom({ FORGEJO_URL: "http://evil", FORGEJO_ATTACH_TOKEN: "T" })).toThrow(
 			"must be https",
 		);
 	});
 
-	test("the 1Password token never goes to a host from the environment", () => {
+	test("the stored token never goes to a host from the environment", () => {
 		expect(() => forgejoFrom({ FORGEJO_URL: "https://evil.example" })).toThrow(
-			"needs its own FORGEJO_TOKEN",
+			"needs its own FORGEJO_ATTACH_TOKEN",
 		);
+	});
+
+	test("no stored token says to run make claude", async () => {
+		const home = join(directory, "empty-home");
+		await expect(forgejoFrom({ HOME: home }).token()).rejects.toThrow("run make claude");
 	});
 
 	test("a missing download URL fails and posts nothing", async () => {

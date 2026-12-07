@@ -605,7 +605,7 @@ brain: ## ask where the brain is checked out (cloning it if missing), save it as
 	@bash bin/agents/brain-dir.sh
 
 .PHONY: claude
-claude: ## register the user-scope MCP servers, then set the machine-local values they read (Azure DevOps org, Forgejo URL)
+claude: ## register the user-scope MCP servers, then set the machine-local values they read (Azure DevOps org, Forgejo URL, attachments token)
 	@DEVICE=$(DEVICE) $(BUN) bin/mcp/user-servers.ts install
 	@# A shell drop-in rather than ~/.claude/settings.local.json, because the
 	@# expansion in the `sh -c` entries reads the process environment and the settings
@@ -640,6 +640,9 @@ claude: ## register the user-scope MCP servers, then set the machine-local value
 	if grep -q '^export FORGEJO_ACCESS_TOKEN=' "$$f" 2>/dev/null; then \
 		tmp=$$(mktemp); grep -v '^export FORGEJO_ACCESS_TOKEN=' "$$f" > "$$tmp"; mv "$$tmp" "$$f"; chmod 600 "$$f"; \
 		echo "$$f: FORGEJO_ACCESS_TOKEN removed; revoke it at https://git.insuit.cz/user/settings/applications"; fi
+	@# A file of its own, not the drop-in above: only attach.ts reads it, and
+	@# copied once because an agent cannot answer Touch ID on every upload.
+	@bash bin/forgejo/attach-token.sh install
 	@echo "open a new shell, then: claude mcp list | grep -E 'azure-devops|forgejo'"
 
 .PHONY: claude-sandbox claude-sandbox-test

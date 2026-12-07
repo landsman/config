@@ -36,7 +36,7 @@ reviewer run the branch. The picture is the cheapest proof there is.
    says. Never pass an image through the forgejo MCP as base64: about 20k tokens a
    screenshot, and a video does not fit. GitHub: `gh` cannot upload; ask the user
    to drag the file into the comment.
-9. **When it cannot be attached** (no token yet, `op` locked, GitHub): send the
+9. **When it cannot be attached** (no token yet, GitHub): send the
    file to the user with the harness's file tool, write in the issue that a
    picture exists and what it shows, and say so in the reply. Never leave a
    comment that promises a picture which is not there.
