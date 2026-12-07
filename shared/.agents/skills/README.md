@@ -59,6 +59,7 @@ skills-index-test` fails when a skill has no row.
 | [forgejo](git-forgejo/SKILL.md) | anything on git.insuit.cz |
 | [forgejo-workflows](git-forgejo-workflows/SKILL.md) | writing or porting a Forgejo Actions workflow |
 | [pr-review](git-pr-review/SKILL.md) | review comments on a PR: decide, fix, reply in the thread, resolve |
+| [pr-watch](git-pr-watch/SKILL.md) | `/pr-watch <url>`: only what changed on a PR (comments, CI, merged), waited on in the background |
 
 ## Dependencies and research
 
