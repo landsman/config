@@ -24,6 +24,14 @@
         "b=$(command -v adminer-desktop || echo \"/Applications/Adminer Desktop.app/Contents/MacOS/adminer-desktop\"); [ -x \"$b\" ] || exit 0; exec \"$b\" -mcp"
       ]
     },
+    "ArtCraft": {
+      "type": "stdio",
+      "command": "sh",
+      "args": [
+        "-c",
+        "d=\"$HOME/Library/Application Support\"; [ -d \"$d\" ] || d=\"$XDG_CONFIG_HOME\"; [ -n \"$d\" ] || d=\"$HOME/.config\"; b=\"$d/ArtCraft/mcp/bin/craft-ai-mcp\"; [ -x \"$b\" ] || exit 0; exec \"$b\" --stdio"
+      ]
+    },
     "chrome-devtools": {
       "type": "stdio",
       "command": "sh",

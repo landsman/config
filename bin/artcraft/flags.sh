@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Turn on the ArtCraft feature flags this repo wants, in the one per-user
+# flags.toml every Craft app and ArtCraft Launcher read (craft-flags,
+# https://github.com/storytold/craft-libs/blob/main/crates/flags/README.md).
+#
+# AI-MCP gates the launcher's Settings > AI agents (the switch that lets MCP
+# clients reach the Craft apps through its craft-ai-mcp gateway) and the apps'
+# agent connection. Every flag is off by default, and launcher 0.20.7 has no
+# switch for it: only newer builds show Settings > Experimental features.
+#
+# A script and not a stow package: the launcher writes this file itself by
+# renaming over it, which turns a symlink into a real file that `make restow`
+# then trips on. So only the flags named here are set; any other line stays.
+#
+# usage: flags.sh [file]    default: the per-user path for this OS
+set -euo pipefail
+
+wanted=(AI-MCP)
+
+default_path() {
+	case "$(uname -s)" in
+	Darwin) echo "$HOME/Library/Application Support/ArtCraft/flags.toml" ;;
+	*) echo "${XDG_CONFIG_HOME:-$HOME/.config}/ArtCraft/flags.toml" ;;
+	esac
+}
+
+# Reads a flags.toml on stdin, prints it with `<flag> = true` under [flags]:
+# an existing line for the flag is replaced, a missing table is added.
+enable() {
+	awk -v flag="$1" '
+		/^[[:space:]]*\[flags\][[:space:]]*$/ { print; print flag " = true"; done = 1; in_flags = 1; next }
+		/^[[:space:]]*\[/ { in_flags = 0 }
+		in_flags && $0 ~ "^[[:space:]]*\"?" flag "\"?[[:space:]]*=" { next }
+		{ print }
+		END { if (!done) { if (NR) print ""; print "[flags]"; print flag " = true" } }
+	'
+}
+
+file="${1:-$(default_path)}"
+mkdir -p "$(dirname "$file")"
+before=$(cat "$file" 2>/dev/null || true)
+after="$before"
+for flag in "${wanted[@]}"; do
+	after=$(printf '%s' "$after" | enable "$flag")
+done
+if [ "$after" = "$before" ]; then
+	echo "$file: ${wanted[*]} already on"
+	exit 0
+fi
+tmp=$(mktemp "$file.XXXXXX")
+printf '%s\n' "$after" >"$tmp"
+mv "$tmp" "$file"
+echo "$file: ${wanted[*]} on"
