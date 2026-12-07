@@ -222,7 +222,14 @@ once per machine:
    `agent attachments <device>`, scope **issue: read and write** only.
 2. Keep a copy in 1Password, vault *Private*, item **Forgejo attachments token**.
    Nothing reads it from there; it is only where a rebuilt machine gets it back.
-3. Put it into `~/.config/forgejo-attach/token`, mode 600 (folder 700).
+3. Put it into `~/.config/forgejo-attach/token`, mode 600 (folder 700), from
+   the clipboard so it never lands in the shell history (`wl-paste` on Kubuntu):
+
+   ```sh
+   mkdir -p -m 700 ~/.config/forgejo-attach
+   (umask 077; pbpaste > ~/.config/forgejo-attach/token)
+   ```
+
    `FORGEJO_ATTACH_TOKEN` wins when set.
 4. Check: `bin/forgejo/attach.ts <owner>/<repo> <number> -m test <a png>` prints a comment URL.
    A 403 means the token was made without *issue: read and write*; a 422 with
