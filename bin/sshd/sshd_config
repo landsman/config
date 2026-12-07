@@ -1,7 +1,12 @@
-# Installed by sshd.sh as /etc/ssh/sshd_config.d/10-landsman.conf. Edit it
-# here; a change on the machine is undone on the next run. sshd takes the first
-# value it reads for each setting, and the stock sshd_config includes this
-# folder at its top, so these win over the defaults below it.
+# Installed by sshd.sh as /etc/ssh/sshd_config.d/10-landsman.conf, on Arch and
+# on macOS. Edit it here; a change on the machine is undone on the next run.
+# sshd takes the first value it reads for each setting, and the stock
+# sshd_config includes this folder at its top, so these win over the defaults
+# below it. The name sorts before macOS's own 100-macos.conf for the same reason.
+
+# Tailscale's addresses only, whoever the user. On the Mac this is the lock
+# that keeps the local network out, since no firewall there closes port 22.
+AllowUsers *@100.64.0.0/10 *@fd7a:115c:a1e0::/48
 
 # One keys file for every account, owned by root. The default also trusts each
 # user's own ~/.ssh/authorized_keys, which any process running as that user can
