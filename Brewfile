@@ -166,6 +166,9 @@ cask "1password-cli"
 # platform — the url resolves to the linux-x86_64 tarball on the Linux boxes —
 # and the only artifact is `bin/az` plus its completions, nothing macOS-shaped.
 cask "azure-cli"
+# Microsoft's Aptos, Office's default font since 2024, for documents written in
+# it. Font casks install on Linux too, into ~/.local/share/fonts.
+cask "font-aptos"
 # Open-source cross-platform alternative to AirDrop
 cask "localsend"
 # Open-source remote desktop
