@@ -1,11 +1,12 @@
 {
   "private": true,
-  "description": "The Bun types for `bun check` (make lint) over the Bun scripts under bin/. Nothing here runs at run time.",
+  "description": "The packages the Bun scripts under bin/ import, and the Bun types for `bun check` (make lint) over them.",
   "devDependencies": {
     "@types/bun": "1.4.5",
     "oxfmt": "0.80.0"
   },
   "dependencies": {
+    "octokit": "^5.0.7",
     "ts-pattern": "^5.9.2"
   }
 }

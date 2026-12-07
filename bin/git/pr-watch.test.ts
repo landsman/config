@@ -1,0 +1,231 @@
+// What pr-watch.ts would get wrong silently: a comment printed twice or never,
+// an agent woken once per CI job, a stale head's result reported as current,
+// and a failed job's exit code lost under GitHub's cleanup steps.
+import { describe, expect, test } from "bun:test";
+import {
+	CheckStatus,
+	cleanBody,
+	compare,
+	Forge,
+	fromGitHub,
+	type GitHubAnswer,
+	isNews,
+	logTail,
+	parseUrl,
+	PullRequestState,
+	render,
+	type Snapshot,
+} from "@bin/git/pr-watch";
+
+const answer = (): GitHubAnswer => ({
+	repository: {
+		pullRequest: {
+			state: "OPEN",
+			headRefOid: "abcdef1234",
+			comments: { nodes: [comment(1, "alice", "looks good")] },
+			reviews: {
+				nodes: [
+					{ ...comment(2, "bob", ""), state: "COMMENTED" },
+					{ ...comment(3, "bob", ""), state: "CHANGES_REQUESTED" },
+				],
+			},
+			reviewThreads: {
+				nodes: [
+					{ isResolved: false, comments: { nodes: [inline(4, "bot", "a.ts", 12)] } },
+					{ isResolved: true, comments: { nodes: [inline(5, "bot", "b.ts", 1)] } },
+				],
+			},
+			commits: {
+				nodes: [
+					{
+						commit: {
+							statusCheckRollup: {
+								contexts: {
+									nodes: [
+										{
+											__typename: "CheckRun",
+											databaseId: 77,
+											name: "test",
+											status: "COMPLETED",
+											conclusion: "FAILURE",
+											detailsUrl: "https://ci/77",
+											checkSuite: { workflowRun: { workflow: { name: "qa" } } },
+										},
+										{
+											__typename: "StatusContext",
+											context: "deploy",
+											state: "PENDING",
+											targetUrl: null,
+										},
+									],
+								},
+							},
+						},
+					},
+				],
+			},
+		},
+	},
+});
+
+const comment = (id: number, login: string, body: string) => ({
+	databaseId: id,
+	author: { login },
+	body,
+	url: `https://x/${id}`,
+});
+
+const inline = (id: number, login: string, path: string, line: number) => ({
+	...comment(id, login, "fix this"),
+	path,
+	line,
+	originalLine: null,
+});
+
+const settled = (snapshot: Snapshot): Snapshot => ({
+	...snapshot,
+	checks: snapshot.checks.map((check) => ({ ...check, status: CheckStatus.Passed })),
+});
+
+describe("expected use", () => {
+	test("a GitHub pull request URL, with anything after the number", () => {
+		expect(parseUrl("https://github.com/o/r/pull/12/files#diff")).toEqual({
+			url: "https://github.com/o/r/pull/12",
+			forge: Forge.GitHub,
+			host: "github.com",
+			owner: "o",
+			repository: "r",
+			number: 12,
+		});
+	});
+
+	test("unresolved threads, verdicts and the conversation are comments; the rest is not", () => {
+		const snapshot = fromGitHub(answer());
+		expect(snapshot.comments.map((comment) => [comment.id, comment.where])).toEqual([
+			["1", undefined],
+			["3", "changes requested"],
+			["4", "a.ts:12"],
+		]);
+		expect(snapshot.state).toBe(PullRequestState.Open);
+	});
+
+	test("an Actions check has its workflow in the name and a job id; a status has neither", () => {
+		expect(fromGitHub(answer()).checks).toEqual([
+			{ name: "qa / test", status: CheckStatus.Failed, url: "https://ci/77", jobId: 77 },
+			{ name: "deploy", status: CheckStatus.Pending, url: "" },
+		]);
+	});
+
+	test("the first look is news; the same state the second time is not", () => {
+		const snapshot = settled(fromGitHub(answer()));
+		const first = compare(undefined, snapshot);
+		expect(isNews(first)).toBe(true);
+		const seen = {
+			state: snapshot.state,
+			head: snapshot.head,
+			comments: snapshot.comments.map((comment) => comment.id),
+			checks: Object.fromEntries(snapshot.checks.map((check) => [check.name, check.status])),
+		};
+		const second = compare(seen, snapshot);
+		expect(isNews(second)).toBe(false);
+		expect(second.newComments).toEqual([]);
+		expect(second.finishedChecks).toEqual([]);
+	});
+
+	test("a check finishing while another still runs does not wake the agent", () => {
+		const snapshot = fromGitHub(answer());
+		const seen = {
+			state: snapshot.state,
+			head: snapshot.head,
+			comments: snapshot.comments.map((comment) => comment.id),
+			checks: {},
+		};
+		const report = compare(seen, snapshot);
+		expect(report.finishedChecks.map((check) => check.name)).toEqual(["qa / test"]);
+		expect(isNews(report)).toBe(false);
+		expect(isNews(compare(seen, settled(snapshot)))).toBe(true);
+	});
+
+	test("a new head forgets the old head's results", () => {
+		const snapshot = settled(fromGitHub(answer()));
+		const seen = {
+			state: snapshot.state,
+			head: "old",
+			comments: snapshot.comments.map((comment) => comment.id),
+			checks: { "qa / test": CheckStatus.Passed, deploy: CheckStatus.Passed },
+		};
+		const report = compare(seen, snapshot);
+		expect(report.headChanged).toBe(true);
+		expect(report.finishedChecks).toHaveLength(2);
+	});
+
+	test("a merge is news on its own", () => {
+		const snapshot = fromGitHub(answer());
+		const seen = {
+			state: PullRequestState.Open,
+			head: snapshot.head,
+			comments: snapshot.comments.map((comment) => comment.id),
+			checks: {},
+		};
+		const merged = { ...snapshot, state: PullRequestState.Merged };
+		expect(isNews(compare(seen, merged))).toBe(true);
+	});
+
+	test("the log ends at the exit code, not at GitHub's cleanup", () => {
+		const log = [
+			"2026-12-07T10:00:00.1234567Z make: *** [lint] Error 1",
+			"2026-12-07T10:00:00.2Z ##[error]Process completed with exit code 2.",
+			"2026-12-07T10:00:01.0Z Post job cleanup.",
+			"2026-12-07T10:00:01.1Z git version 2.56.1",
+		].join("\n");
+		expect(logTail(log)).toBe(
+			"make: *** [lint] Error 1\n##[error]Process completed with exit code 2.",
+		);
+	});
+
+	test("a failed check is printed with its exit code and log", () => {
+		const report = compare(undefined, fromGitHub(answer()));
+		report.failedLogs.set("qa / test", "boom\n##[error]Process completed with exit code 2.");
+		const text = render(report);
+		expect(text).toContain("failed: qa / test (exit 2) https://ci/77");
+		expect(text).toContain("    | boom");
+		expect(text).toContain("CI: 1 pending, 1 failed (running: deploy)");
+	});
+});
+
+describe("bad input", () => {
+	test("no URL, a repository URL, or an issue is refused", () => {
+		expect(() => parseUrl(undefined)).toThrow("not a pull request URL: (none)");
+		expect(() => parseUrl("https://github.com/o/r")).toThrow("not a pull request URL");
+		expect(() => parseUrl("https://github.com/o/r/issues/3")).toThrow("not a pull request URL");
+	});
+
+	test("a forge that is not supported yet says so", () => {
+		expect(() => parseUrl("https://gitlab.com/o/r/-/merge_requests/3")).toThrow(
+			"gitlab.com is not supported yet",
+		);
+		expect(() => parseUrl("https://git.example.org/o/r/pulls/3")).toThrow(
+			"git.example.org is not supported yet",
+		);
+	});
+
+	test("a PR with no commits checked yet has no checks, not a crash", () => {
+		const empty = answer();
+		empty.repository.pullRequest.commits = { nodes: [] };
+		expect(fromGitHub(empty).checks).toEqual([]);
+		expect(render(compare(undefined, fromGitHub(empty)))).toContain("CI: no checks");
+	});
+
+	test("a deleted author is a ghost", () => {
+		const ghost = answer();
+		ghost.repository.pullRequest.comments.nodes[0].author = null;
+		expect(fromGitHub(ghost).comments[0].author).toBe("ghost");
+	});
+
+	test("a bot's HTML comments and folded sections are left out, and a long body is cut", () => {
+		expect(cleanBody("<!-- hidden -->Fix it\n<details>long</details>")).toBe(
+			"Fix it\n[folded section left out]",
+		);
+		expect(cleanBody("x".repeat(2000))).toContain("… (500 more characters, open the URL)");
+	});
+});
