@@ -9,7 +9,7 @@ import {
 	Forge,
 	fromGitHub,
 	type GitHubAnswer,
-	isNews,
+	needsAction,
 	logTail,
 	parseUrl,
 	PullRequestState,
@@ -82,6 +82,16 @@ const inline = (id: number, login: string, path: string, line: number) => ({
 	originalLine: null,
 });
 
+const url = "https://github.com/o/r/pull/12";
+
+/** What the watch would have remembered after printing this snapshot. */
+const seenOf = (snapshot: Snapshot, checks: Record<string, CheckStatus>) => ({
+	state: snapshot.state,
+	head: snapshot.head,
+	comments: snapshot.comments.map((comment) => comment.id),
+	checks,
+});
+
 const settled = (snapshot: Snapshot): Snapshot => ({
 	...snapshot,
 	checks: snapshot.checks.map((check) => ({ ...check, status: CheckStatus.Passed })),
@@ -116,59 +126,67 @@ describe("expected use", () => {
 		]);
 	});
 
-	test("the first look is news; the same state the second time is not", () => {
+	test("green CI with nothing new does not wake the agent", () => {
 		const snapshot = settled(fromGitHub(answer()));
-		const first = compare(undefined, snapshot);
-		expect(isNews(first)).toBe(true);
-		const seen = {
-			state: snapshot.state,
-			head: snapshot.head,
-			comments: snapshot.comments.map((comment) => comment.id),
-			checks: Object.fromEntries(snapshot.checks.map((check) => [check.name, check.status])),
-		};
-		const second = compare(seen, snapshot);
-		expect(isNews(second)).toBe(false);
-		expect(second.newComments).toEqual([]);
-		expect(second.finishedChecks).toEqual([]);
+		const report = compare(seenOf(snapshot, {}), snapshot);
+		expect(report.finishedChecks).toHaveLength(2);
+		expect(needsAction(report)).toBe(false);
+		expect(render(report, url)).toEndWith("Nothing to act on.");
 	});
 
-	test("a check finishing while another still runs does not wake the agent", () => {
+	test("the same state a second time is not new", () => {
 		const snapshot = fromGitHub(answer());
-		const seen = {
-			state: snapshot.state,
-			head: snapshot.head,
-			comments: snapshot.comments.map((comment) => comment.id),
-			checks: {},
-		};
+		const seen = seenOf(snapshot, { "qa / test": CheckStatus.Failed });
 		const report = compare(seen, snapshot);
-		expect(report.finishedChecks.map((check) => check.name)).toEqual(["qa / test"]);
-		expect(isNews(report)).toBe(false);
-		expect(isNews(compare(seen, settled(snapshot)))).toBe(true);
+		expect(report.newComments).toEqual([]);
+		expect(report.finishedChecks).toEqual([]);
+		expect(needsAction(report)).toBe(false);
+	});
+
+	test("a failure wakes the agent only once CI has settled", () => {
+		const snapshot = fromGitHub(answer());
+		const running = compare(seenOf(snapshot, {}), snapshot);
+		expect(running.finishedChecks.map((check) => check.name)).toEqual(["qa / test"]);
+		expect(needsAction(running)).toBe(false);
+		const done = {
+			...snapshot,
+			checks: [snapshot.checks[0], { ...snapshot.checks[1], status: CheckStatus.Passed }],
+		};
+		expect(needsAction(compare(seenOf(snapshot, {}), done))).toBe(true);
+	});
+
+	test("a new comment wakes the agent, and the prompt says to answer it", () => {
+		const snapshot = settled(fromGitHub(answer()));
+		const seen = { ...seenOf(snapshot, {}), comments: ["1", "3"] };
+		const report = compare(seen, snapshot);
+		expect(report.newComments.map((comment) => comment.id)).toEqual(["4"]);
+		expect(needsAction(report)).toBe(true);
+		const prompt = render(report, url);
+		expect(prompt).toContain("1. Answer every comment above with the pr-review skill");
+		expect(prompt).toContain(
+			`2. Then run \`~/projects/landsman/config/bin/git/pr-watch.ts check ${url}\``,
+		);
 	});
 
 	test("a new head forgets the old head's results", () => {
 		const snapshot = settled(fromGitHub(answer()));
 		const seen = {
-			state: snapshot.state,
+			...seenOf(snapshot, { "qa / test": CheckStatus.Passed, deploy: CheckStatus.Passed }),
 			head: "old",
-			comments: snapshot.comments.map((comment) => comment.id),
-			checks: { "qa / test": CheckStatus.Passed, deploy: CheckStatus.Passed },
 		};
 		const report = compare(seen, snapshot);
 		expect(report.headChanged).toBe(true);
 		expect(report.finishedChecks).toHaveLength(2);
 	});
 
-	test("a merge is news on its own", () => {
+	test("a merge wakes the agent to stop", () => {
 		const snapshot = fromGitHub(answer());
-		const seen = {
-			state: PullRequestState.Open,
-			head: snapshot.head,
-			comments: snapshot.comments.map((comment) => comment.id),
-			checks: {},
-		};
 		const merged = { ...snapshot, state: PullRequestState.Merged };
-		expect(isNews(compare(seen, merged))).toBe(true);
+		const report = compare(seenOf(snapshot, {}), merged);
+		expect(needsAction(report)).toBe(true);
+		expect(render(report, url)).toEndWith(
+			`The PR is merged: stop watching, push nothing to it, tell me in one line with ${url}.`,
+		);
 	});
 
 	test("the log ends at the exit code, not at GitHub's cleanup", () => {
@@ -186,10 +204,11 @@ describe("expected use", () => {
 	test("a failed check is printed with its exit code and log", () => {
 		const report = compare(undefined, fromGitHub(answer()));
 		report.failedLogs.set("qa / test", "boom\n##[error]Process completed with exit code 2.");
-		const text = render(report);
+		const text = render(report, url);
 		expect(text).toContain("failed: qa / test (exit 2) https://ci/77");
 		expect(text).toContain("    | boom");
 		expect(text).toContain("CI: 1 pending, 1 failed (running: deploy)");
+		expect(text).toContain("1. Fix each failed check above in a new commit");
 	});
 });
 
@@ -213,7 +232,7 @@ describe("bad input", () => {
 		const empty = answer();
 		empty.repository.pullRequest.commits = { nodes: [] };
 		expect(fromGitHub(empty).checks).toEqual([]);
-		expect(render(compare(undefined, fromGitHub(empty)))).toContain("CI: no checks");
+		expect(render(compare(undefined, fromGitHub(empty)), url)).toContain("CI: no checks");
 	});
 
 	test("a deleted author is a ghost", () => {

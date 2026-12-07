@@ -7,31 +7,26 @@ trigger-keywords: pr-watch, watch the pr, hlídej pr, počkej na ci, wait for ci
 # Watching a pull request
 
 **Read the PR through the script, never by polling `gh` or a forge's tools in
-a loop.** It prints only what is new since its last call, so a long watch costs
-a few short reads instead of the whole PR every time.
+a loop.** It prints only what is new since its last call, and `wait` stays
+silent until there is something to do, so a quiet PR costs no tokens at all.
 
     W=~/projects/landsman/config/bin/git/pr-watch.ts
     $W check <url>   # what changed since the last look, now
-    $W wait <url>    # blocks until there is news, at most an hour
+    $W wait <url>    # polls quietly; exits only when there is work
 
-News for `wait` is a new comment, the PR merged or closed, or CI settled with
-at least one check finished; a single job finishing while others run is not.
-A failed GitHub Actions job comes with its exit code and the last 40 lines of
-its log before cleanup, so open the log only when that is not enough.
+`wait` exits on a new comment, on CI settled with a failure, or on the PR
+merged or closed. Green CI and a job failing while others still run do not
+wake you. A failed GitHub Actions job comes with its exit code and the last 40
+lines of its log before cleanup, so open the log only when that is not enough.
+**The output ends in what to do**: it is the prompt you wake up to.
 
 ## The loop
 
-1. **`check` once** in the foreground: the first look prints the whole current
-   state.
-2. **Act on it**: comments by the [pr-review](../git-pr-review/SKILL.md) skill,
-   a failed check by fixing it in a new commit. Check the PR is still open
-   before pushing ([pushing to a PR](../../rules/pushing-to-a-pr.md)).
-3. **`check` again after replying or pushing.** Replies go out under my
-   account, and this marks them as seen, so the next step does not wake on them.
-4. **`wait` in the background** (`run_in_background`), and end the turn. Its
-   exit wakes you with the output; go back to 2.
-5. **Stop** when the output says `merged` or `closed`, or `nothing new` twice
-   in a row, and tell me in one line, with the PR's URL.
+1. **`check` once** in the foreground: the first look prints the whole state.
+2. **Do what its last lines say**, and nothing they do not.
+3. **`wait` in the background** (`run_in_background`), and end the turn. Its
+   exit wakes you; go back to 2.
+4. **Stop** when the output says the PR is merged or closed.
 
 Never merge.
 

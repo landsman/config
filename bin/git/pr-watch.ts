@@ -1,14 +1,15 @@
 #!/usr/bin/env bun
 // usage: pr-watch.ts <command> <pr-url>
 //   check <pr-url>   print what changed on the pull request since the last call
-//   wait <pr-url>    poll until there is news worth acting on, then print it
+//   wait <pr-url>    poll quietly until there is something to act on, then print it
 //
 // What an agent watching a pull request needs and nothing more: new comments
 // from others, CI checks that finished (a failed one with the end of its log
 // and its exit code), and the PR merged or closed. What was already printed is
 // remembered per PR in ~/.local/state/pr-watch/, so the next call says only
 // what is new. `wait` is meant for a background task: the agent sleeps for free
-// and wakes once, instead of polling gh and reading the whole PR every time.
+// and its exit wakes it with a prompt saying what to fix. No change, no wake,
+// no tokens.
 //
 // GitHub only, through Octokit with the token `gh auth login` keeps. Another forge is one more fetch that returns a
 // Snapshot, and a host in forgeOf().
@@ -21,8 +22,6 @@ import { match, P } from "ts-pattern";
 import { cli } from "@lib/cli";
 
 const pollSeconds = 30;
-// ponytail: one fixed ceiling; a flag when an hour turns out wrong.
-const waitMinutes = 60;
 
 /** Fetches the PR and compares it with what was printed for it last time. */
 async function look(pullRequest: PullRequest): Promise<Report> {
@@ -268,7 +267,6 @@ export function compare(seen: Seen | undefined, snapshot: Snapshot): Report {
 	const seenChecks = seen?.head === snapshot.head ? seen.checks : {};
 	return {
 		snapshot,
-		firstLook: !seen,
 		stateChanged: seen !== undefined && seen.state !== snapshot.state,
 		headChanged: seen !== undefined && seen.head !== snapshot.head,
 		newComments: snapshot.comments.filter((comment) => !seenComments.has(comment.id)),
@@ -281,7 +279,6 @@ export function compare(seen: Seen | undefined, snapshot: Snapshot): Report {
 
 export type Report = {
 	snapshot: Snapshot;
-	firstLook: boolean;
 	stateChanged: boolean;
 	headChanged: boolean;
 	newComments: Comment[];
@@ -290,15 +287,19 @@ export type Report = {
 	failedLogs: Map<string, string>;
 };
 
-/** Worth waking an agent for: a comment, the PR merged or closed, or CI that
- *  finished. A check finishing while others still run is not, or one CI run
- *  would wake it once per job. */
-export function isNews(report: Report): boolean {
-	const ciSettled =
-		report.finishedChecks.length > 0 &&
-		report.snapshot.checks.every((check) => check.status !== CheckStatus.Pending);
-	return report.firstLook || report.stateChanged || report.newComments.length > 0 || ciSettled;
+/** Worth waking an agent for, because there is something for it to do: a
+ *  comment to answer, CI that settled with a failure to fix, or the PR merged
+ *  or closed. Green CI is not, and neither is one job failing while others
+ *  still run, or one CI run would wake it once per job. */
+export function needsAction(report: Report): boolean {
+	const ciSettled = report.snapshot.checks.every((check) => check.status !== CheckStatus.Pending);
+	return (
+		report.stateChanged || report.newComments.length > 0 || (ciSettled && failed(report).length > 0)
+	);
 }
+
+const failed = (report: Report) =>
+	report.finishedChecks.filter((check) => check.status === CheckStatus.Failed);
 
 const logLines = 40;
 
@@ -336,15 +337,15 @@ export function logTail(log: string) {
 
 const bodyLimit = 1500;
 
-export function render(report: Report): string {
+/** The report, ending in what to do about it: when `wait` exits, this is the
+ *  prompt the agent wakes up to. */
+export function render(report: Report, url: string): string {
 	const { snapshot } = report;
 	const lines = [`${snapshot.state}, head ${snapshot.head.slice(0, 7)}`];
 	if (report.stateChanged) lines[0] += ` (was not ${snapshot.state} last time)`;
 	if (report.headChanged) lines.push("new commits pushed since last time");
 	lines.push(checksLine(snapshot.checks));
-	for (const check of report.finishedChecks.filter(
-		(check) => check.status === CheckStatus.Failed,
-	)) {
+	for (const check of failed(report)) {
 		const log = report.failedLogs.get(check.name);
 		const exitCode = log
 			?.match(/exit code (\d+)/g)
@@ -361,7 +362,27 @@ export function render(report: Report): string {
 		const body = cleanBody(comment.body);
 		if (body) lines.push(indent(body, "    "));
 	}
-	return lines.join("\n");
+	return [...lines, "", ...todo(report, url)].join("\n");
+}
+
+function todo(report: Report, url: string): string[] {
+	const script = "~/projects/landsman/config/bin/git/pr-watch.ts";
+	if (report.snapshot.state !== PullRequestState.Open)
+		return [
+			`The PR is ${report.snapshot.state}: stop watching, push nothing to it, tell me in one line with ${url}.`,
+		];
+	const steps = [
+		failed(report).length > 0 &&
+			"Fix each failed check above in a new commit; check the PR is still open before pushing.",
+		report.newComments.length > 0 &&
+			"Answer every comment above with the pr-review skill: fix or decline, reply in its thread, resolve what was fixed.",
+	].filter((step): step is string => Boolean(step));
+	if (steps.length === 0) return ["Nothing to act on."];
+	return [
+		"What to do:",
+		...steps.map((step, index) => `${index + 1}. ${step}`),
+		`${steps.length + 1}. Then run \`${script} check ${url}\`, so your own replies count as seen, and \`${script} wait ${url}\` in the background.`,
+	];
 }
 
 function checksLine(checks: Check[]) {
@@ -400,19 +421,17 @@ if (import.meta.main) {
 			const pullRequest = parseUrl(url);
 			const report = await look(pullRequest);
 			await remember(pullRequest, report);
-			console.log(render(report));
+			console.log(render(report, pullRequest.url));
 		},
 		wait: async (url) => {
 			const pullRequest = parseUrl(url);
-			const deadline = Date.now() + waitMinutes * 60_000;
 			while (true) {
 				const report = await look(pullRequest);
-				if (isNews(report)) {
+				// ponytail: no deadline; merged or closed ends it, and the session's end
+				// kills a watch on a PR left open forever.
+				if (needsAction(report)) {
 					await remember(pullRequest, report);
-					return console.log(render(report));
-				}
-				if (Date.now() > deadline) {
-					return console.log(`nothing new in ${waitMinutes} min on ${pullRequest.url}`);
+					return console.log(render(report, pullRequest.url));
 				}
 				await Bun.sleep(pollSeconds * 1000);
 			}
