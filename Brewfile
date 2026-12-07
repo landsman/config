@@ -18,6 +18,8 @@ tap "lzt1008/powerflow" if OS.mac?
 tap "microsoft/sysinternalstap" if OS.mac?
 tap "stripe/stripe-cli" if OS.mac?
 
+# cat with syntax highlighting, television's file preview runs it
+brew "bat"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
 brew "btop"
 # Incredibly fast JavaScript runtime, bundler, test runner, and package manager
@@ -32,6 +34,8 @@ brew "croc"
 brew "deno"
 # ls with colour per file type, icons and a git column — aliased in 00-general.sh
 brew "eza"
+# Fast find, television's files channel lists through it
+brew "fd"
 # Play, record, convert, and stream select audio and video codecs
 brew "ffmpeg"
 # GitHub command-line tool
