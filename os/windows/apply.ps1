@@ -258,6 +258,7 @@ if (-not (Test-Path "$key.pub")) {
             Get-Content "$key.pub" | ForEach-Object { Write-Host "      $_" }
         }
     }
+}
 
 # Steps that may fail without stopping the rest add to this; the run throws
 # with the whole list at the end.

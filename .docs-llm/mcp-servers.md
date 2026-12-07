@@ -209,6 +209,42 @@ drop-in, and `servers.test.sh` checks forgejo is in both lists while leaving
 those machine-local URLs out of the signature diff. Sign in the same way:
 `/mcps`, select forgejo.
 
+### The attachments token
+
+**Screenshots and recordings do not go through this server.** It runs on the Pi
+and cannot read this machine's files, so an attachment would have to pass
+through the agent's context as base64. [`bin/forgejo/attach.ts`](../bin/forgejo/attach.ts)
+uploads from disk instead, with a static token of its own, which this machine
+does hold for that one job and nothing asks a person for at run time. Set up by hand,
+once per machine:
+
+1. On git.insuit.cz, *Settings → Applications → Generate new token*, named
+   `agent attachments <device>`, scope **issue: read and write** only.
+2. Keep a copy in 1Password, vault *Private*, item **Forgejo attachments token**.
+   Nothing reads it from there; it is only where a rebuilt machine gets it back.
+3. Put it into `~/.config/forgejo-attach/token`, mode 600 (folder 700), from
+   the clipboard so it never lands in the shell history (`wl-paste` on Kubuntu):
+
+   ```sh
+   mkdir -p -m 700 ~/.config/forgejo-attach
+   (umask 077; pbpaste > ~/.config/forgejo-attach/token)
+   ```
+
+   `FORGEJO_ATTACH_TOKEN` wins when set.
+4. Check: `bin/forgejo/attach.ts <owner>/<repo> <number> -m test <a png>` prints a comment URL.
+   A 403 means the token was made without *issue: read and write*; a 422 with
+   a type or size in the message is the server's `[attachment]` limits, not the token.
+
+**It is a stopgap.** The token and the script go once forgejo-mcp can take a file
+out of band: asked upstream in
+[forgejo-mcp#796](https://git.b4mad.industries/agentic-forges/forgejo-mcp/issues/796),
+and MCP itself drafts it as the
+[file uploads extension](https://github.com/modelcontextprotocol/experimental-ext-file-uploads).
+In December 2026 neither had landed, and the extension reached no client for a
+server added by URL.
+
+Revoking the token in Forgejo cuts the script off without touching the MCP sign-in.
+
 Windows has no `make`:
 [`os/windows/forgejo-mcp.ps1`](../os/windows/forgejo-mcp.ps1) registers the
 same entry for the T480.
