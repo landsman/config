@@ -25,13 +25,13 @@ reviewer run the branch. The picture is the cheapest proof there is.
    records with `screencast_start` / `screencast_stop`.
 6. **Files**: into the project's screenshots folder (gitignored), one folder per
    issue or pull request: `issue-<n>/` or `pr-<n>/`, files numbered in reading
-   order, `1-before.png`, `2-after.png`, `3-320px.png`.
-7. **Size**: JPEG at quality 45–55 for screenshots (about 60 KB at 390 px, 2×);
-   a recording cut to the seconds that matter.
+   order, `1-before`, `2-after`, `3-320px`, in whatever format the capture came in.
+7. **Size**: small enough to open fast; a recording cut to the seconds that matter.
 8. **Attach**: to the issue or the pull request, not only to the chat. Forgejo:
    `~/projects/landsman/config/bin/forgejo/attach.ts <owner>/<repo> <number> -m "<one line>" <file>...`
    uploads from disk and posts one comment showing them; it prints the comment's
-   URL. The token is set up once, as
+   URL. With `-d` the pictures go into the description instead, for an issue or
+   a pull request you have just opened. The token is set up once, as
    [`.docs-llm/mcp-servers.md`](../../../../.docs-llm/mcp-servers.md#the-attachments-token)
    says. Never pass an image through the forgejo MCP as base64: about 20k tokens a
    screenshot, and a video does not fit. GitHub: `gh` cannot upload; ask the user
