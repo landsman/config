@@ -18,6 +18,8 @@ set -euo pipefail
 
 wanted=(AI-MCP)
 
+# The ArtCraft server in bin/mcp/user-servers.json and opencode.json resolves
+# the same folder in its own sh -c; change both together.
 default_path() {
 	case "$(uname -s)" in
 	Darwin) echo "$HOME/Library/Application Support/ArtCraft/flags.toml" ;;

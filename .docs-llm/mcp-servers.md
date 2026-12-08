@@ -293,7 +293,10 @@ so restart them after that.
 Guarded on the gateway binary, so a machine without the launcher gets no
 server. The launcher's **Add** button writes an unguarded `ArtCraft` entry
 under the same name, which the next `make claude` replaces. Claude Desktop
-is not managed here; its entry stays the launcher's.
+is not managed here; its entry stays the launcher's. Neither is Windows:
+it has no `make claude` (see below), so there the launcher's own switch and
+**Add** button are the setup. The server's command and `flags.sh` each find
+the per-user folder on their own, so a change to one goes into the other.
 
 ## Common commands
 
