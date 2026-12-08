@@ -28,15 +28,12 @@
   <break time="1600ms"/>
   So what do you do with a leaf that moves?
   <break time="700ms"/>
-  <!--
-    Each break starts a new utterance, and that one begins cold, as if
-    recorded separately. So nothing that continues the last sentence goes
-    after a break: not "Obviously." on its own, not "And he decided".
-    Keep it in one utterance; a full stop gives the 0.23 s it can.
-  -->
+  <!-- A break keeps the intonation running, so a sentence may carry on after it. -->
   Obviously, you chase it.
   <break time="1s"/>
-  Miso sat down and looked at the sky. . . and he decided that he had <emphasis level="strong">won</emphasis>.
+  Miso sat down and looked at the sky.
+  <break time="1200ms"/>
+  And he decided that he had <emphasis level="strong">won</emphasis>.
 
   <!-- Towards the end, longer breaks, and silence to finish on. -->
   <break time="1800ms"/>
