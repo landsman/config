@@ -28,6 +28,21 @@
 //   utterance, Apple says so (init(ssmlRepresentation:)); on plain text rate
 //   is weak too: 0.4 against the default 0.5 read only 9% slower.
 // Apple documents no list of the SSML it supports, per voice or at all.
+//
+// What made a 12-minute talk sound spoken rather than read (2026-12-08):
+// short sentences, a question instead of a heading ("So why do we want it?"),
+// and these breaks:
+//
+//   <speak>
+//     Second question. Who decides?
+//     <break time="700ms"/>
+//     The owner does. Not the system.   <!-- 400ms between thoughts -->
+//     <break time="400ms"/>
+//     Approved. <break time="400ms"/> Declined. <break time="400ms"/> Or withdrawn.
+//     <break time="1s"/>                <!-- between blocks -->
+//     ...
+//     <break time="1600ms"/>            <!-- before a new part -->
+//   </speak>
 import AVFoundation
 
 // MARK: decisions, covered by selftest
