@@ -27,20 +27,34 @@
 // - AVSpeechUtterance.rate and pitchMultiplier do nothing on an SSML
 //   utterance, Apple says so (init(ssmlRepresentation:)); on plain text rate
 //   is weak too: 0.4 against the default 0.5 read only 9% slower.
+// - <prosody pitch> (+40%, x-high, x-low) and pitchMultiplier change nothing,
+//   the output is identical. <emphasis> reads a word 14% slower, not higher.
+//   Only the text moves the melody: a question widened it from 60 to 81 Hz,
+//   an exclamation mark narrowed it to 43.
+// - Inside one utterance the voice pauses at most 0.25 s: a full stop 0.23,
+//   ". . ." 0.25, a comma or "..." 0.09.
 // Apple documents no list of the SSML it supports, per voice or at all.
 //
-// What made a 12-minute talk sound spoken rather than read (2026-12-08):
-// short sentences, a question instead of a heading ("So why do we want it?"),
-// and these breaks:
+// What made a talk and a story sound spoken rather than read (2026-12-08):
+//
+// - Short sentences, each with a verb. Fragments in a row ("Twelve steps
+//   long. Eight steps wide.") sound choppy.
+// - A question instead of a heading ("So why do we want it?").
+// - A break only where a new thought starts on its own. Each break starts a
+//   new utterance, which begins cold, as if recorded separately, so never
+//   before "And", "Obviously" or anything that continues the last sentence.
+// - 1.2 s before and after a punchline; longer breaks towards the end.
 //
 //   <speak>
 //     Second question. Who decides?
-//     <break time="700ms"/>
-//     The owner does. Not the system.   <!-- 400ms between thoughts -->
-//     <break time="400ms"/>
-//     Approved. <break time="400ms"/> Declined. <break time="400ms"/> Or withdrawn.
+//     <break time="700ms"/>             <!-- after an intro line -->
+//     The owner decides, not the system.
+//     <break time="400ms"/>             <!-- between thoughts -->
+//     A request is approved, declined, or withdrawn.
 //     <break time="1s"/>                <!-- between blocks -->
 //     ...
+//     <break time="1200ms"/>
+//     And he decided that he had won.   <!-- a punchline: 1.2 s around it -->
 //     <break time="1600ms"/>            <!-- before a new part -->
 //   </speak>
 import AVFoundation
