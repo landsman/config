@@ -109,6 +109,8 @@ export enum PullRequestState {
 
 export type Comment = {
 	id: string;
+	/** A bot posts a placeholder and rewrites it with the review, so an edit is new too. */
+	updatedAt: string;
 	author: string;
 	body: string;
 	url: string;
@@ -136,13 +138,13 @@ export enum CheckStatus {
  *  wrappers that carry no text and no verdict. The signed-in account's own
  *  comments stay: an agent replies as me, but I review as me too. */
 // ponytail: last 100 of each, and the first 100 checks, with no paging; a PR past
-// that is read on the web. A comment is known by its id, so an edit to it is not
-// new, and a reply in a thread already resolved is not seen at all.
+// that is read on the web. A reply in a thread already resolved is not seen at all.
 export function fromGitHub(answer: GitHubAnswer): Snapshot {
 	const pull = answer.repository.pullRequest;
 	// Each kind numbers its own ids, so a review and a comment can share one.
 	const comment = (kind: string, node: GitHubComment, where?: string): Comment => ({
 		id: `${kind}:${node.databaseId}`,
+		updatedAt: node.updatedAt,
 		author: node.author?.login ?? "ghost",
 		body: node.body,
 		url: node.url,
@@ -197,6 +199,7 @@ type GitHubComment = {
 	author: { login: string } | null;
 	body: string;
 	url: string;
+	updatedAt: string;
 };
 
 type GitHubContext =
@@ -245,14 +248,15 @@ const statusOfConclusion = (conclusion: string | null) =>
 export type Seen = {
 	state: PullRequestState;
 	head: string;
+	/** Each as `id@updatedAt`, so an edited comment reads as new. */
 	comments: string[];
 	checks: Record<string, CheckStatus>;
 };
 
-const seenOf = (snapshot: Snapshot): Seen => ({
+export const seenOf = (snapshot: Snapshot): Seen => ({
 	state: snapshot.state,
 	head: snapshot.head,
-	comments: snapshot.comments.map((comment) => comment.id),
+	comments: snapshot.comments.map(commentVersion),
 	checks: Object.fromEntries(snapshot.checks.map((check) => [check.name, check.status])),
 });
 
@@ -270,6 +274,8 @@ function readSeen(path: string): Seen | undefined {
 	}
 }
 
+const commentVersion = (comment: Comment) => `${comment.id}@${comment.updatedAt}`;
+
 export function compare(seen: Seen | undefined, snapshot: Snapshot): Report {
 	const seenComments = new Set(seen?.comments);
 	// A new head runs every check again, so the old head's results say nothing.
@@ -279,7 +285,7 @@ export function compare(seen: Seen | undefined, snapshot: Snapshot): Report {
 		firstLook: seen === undefined,
 		stateChanged: seen !== undefined && seen.state !== snapshot.state,
 		headChanged: seen !== undefined && seen.head !== snapshot.head,
-		newComments: snapshot.comments.filter((comment) => !seenComments.has(comment.id)),
+		newComments: snapshot.comments.filter((comment) => !seenComments.has(commentVersion(comment))),
 		finishedChecks: snapshot.checks.filter(
 			(check) => check.status !== CheckStatus.Pending && seenChecks[check.name] !== check.status,
 		),

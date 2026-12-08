@@ -11,6 +11,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
           }
           body
           url
+          updatedAt
         }
       }
       reviews(last: 100) {
@@ -22,6 +23,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
           body
           state
           url
+          updatedAt
         }
       }
       reviewThreads(last: 100) {
@@ -38,6 +40,7 @@ query ($owner: String!, $name: String!, $number: Int!) {
               line
               originalLine
               url
+              updatedAt
             }
           }
         }

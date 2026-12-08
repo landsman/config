@@ -15,6 +15,7 @@ import {
 	PullRequestState,
 	render,
 	retryable,
+	seenOf as seenOfSnapshot,
 	type Snapshot,
 } from "@bin/git/pr-watch";
 
@@ -74,6 +75,7 @@ const comment = (id: number, login: string, body: string) => ({
 	author: { login },
 	body,
 	url: `https://x/${id}`,
+	updatedAt: "2026-12-08T10:00:00Z",
 });
 
 const inline = (id: number, login: string, path: string, line: number) => ({
@@ -87,9 +89,7 @@ const url = "https://github.com/o/r/pull/12";
 
 /** What the watch would have remembered after printing this snapshot. */
 const seenOf = (snapshot: Snapshot, checks: Record<string, CheckStatus>) => ({
-	state: snapshot.state,
-	head: snapshot.head,
-	comments: snapshot.comments.map((comment) => comment.id),
+	...seenOfSnapshot(snapshot),
 	checks,
 });
 
@@ -158,7 +158,7 @@ describe("expected use", () => {
 
 	test("a new comment wakes the agent, and the prompt says to answer it", () => {
 		const snapshot = settled(fromGitHub(answer()));
-		const seen = { ...seenOf(snapshot, {}), comments: ["issue:1", "review:3"] };
+		const seen = { ...seenOf(snapshot, {}), comments: seenOfSnapshot(snapshot).comments.slice(0, 2) };
 		const report = compare(seen, snapshot);
 		expect(report.newComments.map((comment) => comment.id)).toEqual(["thread:4"]);
 		expect(needsAction(report)).toBe(true);
@@ -167,6 +167,15 @@ describe("expected use", () => {
 		expect(prompt).toContain(
 			`2. Then run \`~/projects/landsman/config/bin/git/pr-watch.ts check ${url}\``,
 		);
+	});
+
+	test("a comment rewritten in place, as a bot does its review, is new again", () => {
+		const placeholder = settled(fromGitHub(answer()));
+		const edited = answer();
+		edited.repository.pullRequest.comments.nodes[0].updatedAt = "2026-12-08T10:01:00Z";
+		const report = compare(seenOf(placeholder, {}), settled(fromGitHub(edited)));
+		expect(report.newComments.map((comment) => comment.id)).toEqual(["issue:1"]);
+		expect(needsAction(report)).toBe(true);
 	});
 
 	test("a new head forgets the old head's results", () => {
@@ -245,7 +254,7 @@ describe("bad input", () => {
 		const same = answer();
 		same.repository.pullRequest.reviews.nodes[1].databaseId = 1;
 		const snapshot = fromGitHub(same);
-		const seen = { ...seenOf(snapshot, {}), comments: ["issue:1"] };
+		const seen = { ...seenOf(snapshot, {}), comments: seenOfSnapshot(snapshot).comments.slice(0, 1) };
 		expect(compare(seen, snapshot).newComments.map((comment) => comment.id)).toEqual([
 			"review:1",
 			"thread:4",
