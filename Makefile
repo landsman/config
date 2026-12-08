@@ -855,6 +855,20 @@ record-stop: ## stop a recording whose terminal was closed, name it (NAME=… sk
 record-transcribe: ## transcribe a recording picked in television (type 202610 for October), or FILE=…, into a .txt beside it, Me/Them 1/Them 2…, then file it in the brain with Claude (MODEL=precise, SPOKEN=cs, ICS=event.ics, invite.eml or an ical:// link, SPEAKERS=3 voices on the other side, BRAIN=n)
 	@$(BUN) bin/calls/transcribe/transcribe.ts run "$(FILE)"
 
+# Only the macOS variant exists. Linux comes later, Windows likely never, and
+# both fail the same way rather than skip, since the file asked for would
+# silently never appear.
+SPEAK_MACOS_ONLY = [ "$$(uname -s)" = Darwin ] || { echo "make speak: not implemented on $$(uname -s) yet, only on macOS"; exit 1; }
+
+speak: ## read FILE=notes.txt aloud into notes.m4a with my Personal Voice (asks access once): OUT=… elsewhere, VOICE=… another voice (macOS only so far)
+	@$(SPEAK_MACOS_ONLY)
+	@test -n "$(FILE)" || { echo "FILE=<text file> is required"; exit 1; }
+	@swift bin/speak/macos/speak.swift "$(FILE)" "$(OUT)" "$(VOICE)"
+
+speak-voices: ## list the voices make speak can use, Personal Voice first (macOS only so far)
+	@$(SPEAK_MACOS_ONLY)
+	@swift bin/speak/macos/speak.swift voices
+
 ##@ GIT config
 #
 # The private half of the commit signing key, as a 1Password secret reference.
