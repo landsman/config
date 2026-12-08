@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!--
+  How to write a script for make speak that sounds spoken, not read.
+  Learnt by listening to a 12-minute talk and a 2-minute story (2026-12-08);
+  the measurements behind it are in the header of speak.swift.
+
+  Hear it:  make speak FILE=bin/speak/macos/example.ssml OUT=/tmp/example.m4a
+
+  Comments are never read aloud, so the notes can sit beside the lines.
+-->
+<speak>
+  <!-- An opening line, then a breath. Every sentence has a verb. -->
+  This is the story of Miso, a small shiba inu with a <emphasis level="strong">very</emphasis> big opinion of himself.
+  <break time="1s"/>
+
+  <!-- A question moves the melody more than any tag; pitch tags do nothing. -->
+  Every morning, Miso woke up at six. Did anyone ask him to? No. The sun did.
+  <!-- 400 ms between thoughts. -->
+  <break time="400ms"/>
+
+  <!-- Join short fragments into one sentence, or they sound choppy. -->
+  His kingdom was a garden, twelve steps long and eight steps wide.
+  <!-- A punchline gets 1.2 s before and after it. -->
+  <break time="1200ms"/>
+  To Miso, it was the <emphasis level="strong">whole world</emphasis>.
+
+  <!-- 1.6 s before a new part, which opens with a question instead of a heading. -->
+  <break time="1600ms"/>
+  So what do you do with a leaf that moves?
+  <break time="700ms"/>
+  <!--
+    Each break starts a new utterance, and that one begins cold, as if
+    recorded separately. So nothing that continues the last sentence goes
+    after a break: not "Obviously." on its own, not "And he decided".
+    Keep it in one utterance; a full stop gives the 0.23 s it can.
+  -->
+  Obviously, you chase it.
+  <break time="1s"/>
+  Miso sat down and looked at the sky. . . and he decided that he had <emphasis level="strong">won</emphasis>.
+
+  <!-- Towards the end, longer breaks, and silence to finish on. -->
+  <break time="1800ms"/>
+  Some things a shiba does not explain.
+  <break time="2s"/>
+</speak>

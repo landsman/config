@@ -35,28 +35,8 @@
 //   ". . ." 0.25, a comma or "..." 0.09.
 // Apple documents no list of the SSML it supports, per voice or at all.
 //
-// What made a talk and a story sound spoken rather than read (2026-12-08):
-//
-// - Short sentences, each with a verb. Fragments in a row ("Twelve steps
-//   long. Eight steps wide.") sound choppy.
-// - A question instead of a heading ("So why do we want it?").
-// - A break only where a new thought starts on its own. Each break starts a
-//   new utterance, which begins cold, as if recorded separately, so never
-//   before "And", "Obviously" or anything that continues the last sentence.
-// - 1.2 s before and after a punchline; longer breaks towards the end.
-//
-//   <speak>
-//     Second question. Who decides?
-//     <break time="700ms"/>             <!-- after an intro line -->
-//     The owner decides, not the system.
-//     <break time="400ms"/>             <!-- between thoughts -->
-//     A request is approved, declined, or withdrawn.
-//     <break time="1s"/>                <!-- between blocks -->
-//     ...
-//     <break time="1200ms"/>
-//     And he decided that he had won.   <!-- a punchline: 1.2 s around it -->
-//     <break time="1600ms"/>            <!-- before a new part -->
-//   </speak>
+// How to write a script that sounds spoken is example.ssml, beside this file:
+// a story to hear, with the rules as comments, which are never read aloud.
 import AVFoundation
 
 // MARK: decisions, covered by selftest
@@ -97,6 +77,7 @@ func pieces(text: String) -> [Piece] {
 /// <speak> and followed by that break's silence, since the voice drops it.
 func pieces(ssml: String) -> [Piece] {
   let inner = ssml
+    .replacingOccurrences(of: #"(?s)<!--.*?-->"#, with: "", options: .regularExpression)  // notes for the writer
     .replacingOccurrences(of: #"(?s)^\s*(<\?xml[^>]*\?>)?\s*<speak[^>]*>"#, with: "", options: .regularExpression)
     .replacingOccurrences(of: #"(?s)</speak>\s*$"#, with: "", options: .regularExpression)
   let brk = try! NSRegularExpression(pattern: #"<break\s+time\s*=\s*"(\d+(?:\.\d+)?)(ms|s)"\s*/>"#)
@@ -147,6 +128,9 @@ func selftest() -> Int32 {
   check(pieces(ssml: #"<?xml version="1.0"?><speak version="1.1">Just <prosody rate="90%">this</prosody>.</speak>"#)
         == [Piece(text: #"<speak>Just <prosody rate="90%">this</prosody>.</speak>"#, pause: paragraphPause)],
         "other tags stay as they are, inside a fresh <speak>")
+  check(pieces(ssml: #"<!-- a note --><speak>A.<!-- no <break time="1s"/> here --><break time="400ms"/><!-- x -->B.</speak>"#)
+        == [Piece(text: "<speak>A.</speak>", pause: 0.4), Piece(text: "<speak>B.</speak>", pause: paragraphPause)],
+        "comments are notes for the writer: not read, and a break inside one is no break")
   check(pieces(text: "A.\n\nB.").map(\.pause) == [paragraphPause, paragraphPause], "a .txt pauses after every paragraph")
   return failed ? 1 : 0
 }
