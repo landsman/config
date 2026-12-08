@@ -48,15 +48,23 @@ included() {
 }
 
 apply() {
-	[ "$(id -u)" = 0 ] || exec sudo bash "$0" apply
-
+	# Before sudo, so a system it skips is not asked for a password.
 	case "$(uname -s)" in
 	Linux) command -v pacman >/dev/null || { echo "sshd: Arch only on Linux - skipped"; exit 0; } ;;
 	Darwin) ;;
 	*) echo "sshd: $(uname -s) - skipped"; exit 0 ;;
 	esac
 
-	[ "$(uname -s)" = Darwin ] || pacman -Qq openssh >/dev/null 2>&1 || pacman -S --needed --noconfirm openssh
+	[ "$(id -u)" = 0 ] || exec sudo bash "$0" apply
+
+	if [ "$(uname -s)" = Linux ]; then
+		# Before anything is written, so a failed run changes nothing.
+		ufw status | grep -qx 'Status: active' || {
+			echo "sshd: ufw is not active; without it port 22 is open to every network" >&2
+			exit 1
+		}
+		pacman -Qq openssh >/dev/null 2>&1 || pacman -S --needed --noconfirm openssh
+	fi
 
 	included /etc/ssh/sshd_config || {
 		echo "sshd: /etc/ssh/sshd_config does not include sshd_config.d, so the drop-in would be ignored" >&2
@@ -75,10 +83,6 @@ apply() {
 		launchctl print system/com.openssh.sshd >/dev/null 2>&1 ||
 			launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist
 	else
-		ufw status | grep -qx 'Status: active' || {
-			echo "sshd: ufw is not active; without it port 22 is open to every network" >&2
-			exit 1
-		}
 		# ufw skips a rule it already has, so a re-run adds nothing.
 		ufw allow in on tailscale0 to any port 22 proto tcp comment sshd-tailnet >/dev/null
 		ufw status | exposed >&2 || {
