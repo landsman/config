@@ -576,10 +576,9 @@ hostname: ## name this install from bin/hostname/names.conf (Linux; asks for roo
 ##@ SSH server
 
 .PHONY: sshd
-sshd: ## Arch: sshd with key login only, reachable over Tailscale only, for Rex from the Mac (asks for root)
-	@# By path, like omarchy below: only the Arch install takes SSH this way.
-	@# Windows has its own in os/windows/apply.ps1, the Mac none.
-	@bash os/arch/sshd.sh apply
+sshd: ## Arch and macOS: sshd with key login only, reachable over Tailscale only, for Rex (asks for root)
+	@# Skipped on any other system: Windows has its own in os/windows/apply.ps1.
+	@bash bin/sshd/sshd.sh apply
 
 ##@ Omarchy
 

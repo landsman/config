@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the two decisions in os/arch/sshd.sh that would go wrong silently:
+# Checks the two decisions in bin/sshd/sshd.sh that would go wrong silently:
 #
 #   - exposed: a ufw rule that opens port 22 to the local network has to be
 #     found, in every spelling ufw prints it (a port, an app profile, the v6
@@ -8,7 +8,7 @@
 #   - included: a stock sshd_config that does not include sshd_config.d would
 #     ignore the drop-in, and sshd would run with passwords on.
 #
-#   bash os/arch/sshd.test.sh
+#   bash bin/sshd/sshd.test.sh
 set -uo pipefail
 
 SCRIPT="$(cd "$(dirname "$0")" && pwd)/sshd.sh"
@@ -52,6 +52,8 @@ exposed "a deny on port 22 passes" pass "$tailnet" '22/tcp                     D
 exposed "a firewall with no rules passes" pass
 included "the stock Arch config, which includes the folder, passes" pass \
 	"$(printf '# header\n\nInclude /etc/ssh/sshd_config.d/*.conf\n\n#Port 22')"
+included "the stock macOS config, which includes every file there, passes" pass \
+	"$(printf '# NOTE: added by Apple\nInclude /etc/ssh/sshd_config.d/*\n')"
 
 echo "bad input"
 exposed "port 22 open to anywhere fails" fail "$tailnet" '22                         ALLOW       Anywhere'
@@ -63,5 +65,6 @@ exposed "every port open to the LAN fails" fail "$tailnet" 'Anywhere            
 exposed "every port on another interface fails" fail "$tailnet" 'Anywhere on wlan0          ALLOW       Anywhere'
 included "a config without the Include fails" fail "$(printf '#Port 22\nPasswordAuthentication yes')"
 included "a commented-out Include fails" fail "#Include /etc/ssh/sshd_config.d/*.conf"
+included "an Include of one other file fails" fail "Include /etc/ssh/sshd_config.d/*.conf.bak"
 
 exit "$FAILED"

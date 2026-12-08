@@ -1,5 +1,5 @@
 # Only the dotfile trees in this package belong in $HOME. Everything else here
-# (the installers, the sshd setup, their tests and the patches) must be listed,
+# (the installers, their tests and the patches) must be listed,
 # or stow will happily symlink it into the home directory.
 #
 # Stow ignores `^/README.*` by default, but a local ignore file replaces the
@@ -8,8 +8,6 @@
 ^/patches$
 ^/install-plugins\.sh$
 ^/install-apps\.sh$
-^/sshd\.sh$
-^/sshd_config$
 ^/check\.sh$
 .*\.test\.sh$
 .*\.test\.ts$
