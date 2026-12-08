@@ -245,6 +245,33 @@ server added by URL.
 
 Revoking the token in Forgejo cuts the script off without touching the MCP sign-in.
 
+### The pr-watch token
+
+**`/pr-watch` does not go through this server either.** Its
+[`bin/git/pr-watch.ts`](../bin/git/pr-watch.ts) polls a pull request every 30 s
+from a background process, which cannot use the MCP sign-in, and an agent
+polling the MCP itself would pay tokens for every look. It reads the REST API
+with a read-only token per host instead. Set up by hand, once per machine:
+
+1. On git.insuit.cz, *Settings → Applications → Generate new token*, named
+   `pr-watch <device>`, scopes **repository: read** and **issue: read** only.
+   Read is enough: replies and fixes still go through the MCP and git.
+2. Keep a copy in 1Password, vault *Private*, item **Forgejo pr-watch token**.
+3. Put it into `~/.config/pr-watch/git.insuit.cz.token`, mode 600 (folder 700):
+
+   ```sh
+   mkdir -p -m 700 ~/.config/pr-watch
+   (umask 077; pbpaste > ~/.config/pr-watch/git.insuit.cz.token)
+   ```
+
+4. Check: `bin/git/pr-watch.ts check https://git.insuit.cz/<owner>/<repo>/pulls/<n>`
+   prints the PR. A 404 naming the file means no token there; one saying the
+   token lacks read access means a missing scope.
+
+Another Forgejo or Gitea host takes a file of its own, named after the host; a
+token is only ever sent to the host it is named for. Revoking it in Forgejo cuts
+the watcher off without touching the MCP sign-in.
+
 Windows has no `make`:
 [`os/windows/forgejo-mcp.ps1`](../os/windows/forgejo-mcp.ps1) registers the
 same entry for the T480.

@@ -32,10 +32,16 @@ Never merge.
 
 ## Forges
 
-GitHub only, through Octokit with the token `gh auth login` keeps (`GH_TOKEN`
-wins). Another host is refused with `<host> is not supported yet`: watch it by
-hand with the commands in [pr-review](../git-pr-review/SKILL.md), or on Forgejo
-with the [forgejo](../git-forgejo/SKILL.md) skill.
+- **GitHub**: through Octokit with the token `gh auth login` keeps (`GH_TOKEN`
+  wins).
+- **Forgejo and Gitea**, any host whose URL has `/pulls/`: their REST API, with
+  a read-only token per host in `~/.config/pr-watch/<host>.token`, or none for a
+  public repo. Not through the forgejo MCP: a background script cannot use it,
+  and an agent polling it is the cost this avoids. A 404 that names the token
+  file means it is missing: making one is in `.docs-llm/mcp-servers.md`, "The
+  pr-watch token", and a person does it, never the agent.
+- **Anything else** is refused with `<host> is not supported yet`: watch it by
+  hand with the commands in [pr-review](../git-pr-review/SKILL.md).
 
 `Cannot find package 'octokit'` means the dependencies under `bin/` were never
 installed on this machine: `cd ~/projects/landsman/config/bin && bun install
