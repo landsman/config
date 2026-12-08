@@ -1,9 +1,12 @@
+// The macOS half of make speak; the Linux one is not written yet and goes
+// beside it in bin/speak/linux/.
+//
 // Reads a text file aloud into an .m4a, with a voice `say` cannot use: my
 // Personal Voice (System Settings → Accessibility → Personal Voice, which also
 // has to allow apps to request it) or any other installed voice.
 //
-//   swift bin/speak/speak.swift <text file> [out.m4a] [voice]
-//   swift bin/speak/speak.swift voices
+//   swift bin/speak/macos/speak.swift <text file> [out.m4a] [voice]
+//   swift bin/speak/macos/speak.swift voices
 //
 // out defaults to the text file with .m4a; voice to the first Personal Voice.
 // Paragraphs are separated by an empty line and get a short pause between them.
