@@ -134,21 +134,22 @@ export enum CheckStatus {
 // ponytail: last 100 of each and no paging; a PR past 100 comments is read on the web.
 export function fromGitHub(answer: GitHubAnswer): Snapshot {
 	const pull = answer.repository.pullRequest;
-	const comment = (node: GitHubComment, where?: string): Comment => ({
-		id: String(node.databaseId),
+	// Each kind numbers its own ids, so a review and a comment can share one.
+	const comment = (kind: string, node: GitHubComment, where?: string): Comment => ({
+		id: `${kind}:${node.databaseId}`,
 		author: node.author?.login ?? "ghost",
 		body: node.body,
 		url: node.url,
 		where,
 	});
-	const conversation = pull.comments.nodes.map((node) => comment(node));
+	const conversation = pull.comments.nodes.map((node) => comment("issue", node));
 	const reviews = pull.reviews.nodes
 		.filter((review) => review.body || review.state !== "COMMENTED")
-		.map((review) => comment(review, review.state.toLowerCase().replace("_", " ")));
+		.map((review) => comment("review", review, review.state.toLowerCase().replaceAll("_", " ")));
 	const threads = pull.reviewThreads.nodes
 		.filter((thread) => !thread.isResolved)
 		.flatMap((thread) => thread.comments.nodes)
-		.map((node) => comment(node, `${node.path}:${node.line ?? node.originalLine ?? "?"}`));
+		.map((node) => comment("thread", node, `${node.path}:${node.line ?? node.originalLine ?? "?"}`));
 	const contexts = pull.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
 	return {
 		state: match(pull.state)

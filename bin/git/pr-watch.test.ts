@@ -112,9 +112,9 @@ describe("expected use", () => {
 	test("unresolved threads, verdicts and the conversation are comments; the rest is not", () => {
 		const snapshot = fromGitHub(answer());
 		expect(snapshot.comments.map((comment) => [comment.id, comment.where])).toEqual([
-			["1", undefined],
-			["3", "changes requested"],
-			["4", "a.ts:12"],
+			["issue:1", undefined],
+			["review:3", "changes requested"],
+			["thread:4", "a.ts:12"],
 		]);
 		expect(snapshot.state).toBe(PullRequestState.Open);
 	});
@@ -157,9 +157,9 @@ describe("expected use", () => {
 
 	test("a new comment wakes the agent, and the prompt says to answer it", () => {
 		const snapshot = settled(fromGitHub(answer()));
-		const seen = { ...seenOf(snapshot, {}), comments: ["1", "3"] };
+		const seen = { ...seenOf(snapshot, {}), comments: ["issue:1", "review:3"] };
 		const report = compare(seen, snapshot);
-		expect(report.newComments.map((comment) => comment.id)).toEqual(["4"]);
+		expect(report.newComments.map((comment) => comment.id)).toEqual(["thread:4"]);
 		expect(needsAction(report)).toBe(true);
 		const prompt = render(report, url);
 		expect(prompt).toContain("1. Answer every comment above with the pr-review skill");
@@ -233,6 +233,17 @@ describe("bad input", () => {
 		empty.repository.pullRequest.commits = { nodes: [] };
 		expect(fromGitHub(empty).checks).toEqual([]);
 		expect(render(compare(undefined, fromGitHub(empty)), url)).toContain("CI: no checks");
+	});
+
+	test("a review and a comment with the same number are two comments", () => {
+		const same = answer();
+		same.repository.pullRequest.reviews.nodes[1].databaseId = 1;
+		const snapshot = fromGitHub(same);
+		const seen = { ...seenOf(snapshot, {}), comments: ["issue:1"] };
+		expect(compare(seen, snapshot).newComments.map((comment) => comment.id)).toEqual([
+			"review:1",
+			"thread:4",
+		]);
 	});
 
 	test("a deleted author is a ghost", () => {
