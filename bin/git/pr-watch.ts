@@ -32,9 +32,13 @@ async function look(pullRequest: PullRequest): Promise<Report> {
 /** Reads the logs of what failed, and marks all of it as printed. */
 async function remember(pullRequest: PullRequest, report: Report) {
 	report.failedLogs = await failedLogs(pullRequest, report.finishedChecks);
+	writeSeen(pullRequest, report.snapshot);
+}
+
+function writeSeen(pullRequest: PullRequest, snapshot: Snapshot) {
 	const statePath = stateFile(pullRequest);
 	mkdirSync(dirname(statePath), { recursive: true });
-	writeFileSync(statePath, JSON.stringify(seenOf(report.snapshot)));
+	writeFileSync(statePath, JSON.stringify(seenOf(snapshot)));
 }
 
 export function parseUrl(url = ""): PullRequest {
@@ -268,6 +272,7 @@ export function compare(seen: Seen | undefined, snapshot: Snapshot): Report {
 	const seenChecks = seen?.head === snapshot.head ? seen.checks : {};
 	return {
 		snapshot,
+		firstLook: seen === undefined,
 		stateChanged: seen !== undefined && seen.state !== snapshot.state,
 		headChanged: seen !== undefined && seen.head !== snapshot.head,
 		newComments: snapshot.comments.filter((comment) => !seenComments.has(comment.id)),
@@ -280,6 +285,8 @@ export function compare(seen: Seen | undefined, snapshot: Snapshot): Report {
 
 export type Report = {
 	snapshot: Snapshot;
+	/** Nothing was remembered for this PR yet, so everything in it counts as new. */
+	firstLook: boolean;
 	stateChanged: boolean;
 	headChanged: boolean;
 	newComments: Comment[];
@@ -290,12 +297,15 @@ export type Report = {
 
 /** Worth waking an agent for, because there is something for it to do: a
  *  comment to answer, CI that settled with a failure to fix, or the PR merged
- *  or closed. Green CI is not, and neither is one job failing while others
- *  still run, or one CI run would wake it once per job. */
+ *  or closed, whether that happened now or before the watch began. Green CI is
+ *  not, and neither is one job failing while others still run, or one CI run
+ *  would wake it once per job. */
 export function needsAction(report: Report): boolean {
 	const ciSettled = report.snapshot.checks.every((check) => check.status !== CheckStatus.Pending);
 	return (
-		report.stateChanged || report.newComments.length > 0 || (ciSettled && failed(report).length > 0)
+		report.snapshot.state !== PullRequestState.Open ||
+		report.newComments.length > 0 ||
+		(ciSettled && failed(report).length > 0)
 	);
 }
 
@@ -426,16 +436,35 @@ if (import.meta.main) {
 		},
 		wait: async (url) => {
 			const pullRequest = parseUrl(url);
+			let failuresInRow = 0;
 			while (true) {
-				const report = await look(pullRequest);
 				// ponytail: no deadline; merged or closed ends it, and the session's end
 				// kills a watch on a PR left open forever.
-				if (needsAction(report)) {
-					await remember(pullRequest, report);
-					return console.log(render(report, pullRequest.url));
+				const report = await look(pullRequest).catch((error) => {
+					if (!retryable(error, ++failuresInRow)) throw error;
+				});
+				if (report) {
+					failuresInRow = 0;
+					if (report.firstLook && report.snapshot.state === PullRequestState.Open) {
+						// `check` was skipped: take today's PR as seen rather than wake for all of it.
+						writeSeen(pullRequest, report.snapshot);
+					} else if (needsAction(report)) {
+						await remember(pullRequest, report);
+						return console.log(render(report, pullRequest.url));
+					}
 				}
 				await Bun.sleep(pollSeconds * 1000);
 			}
 		},
 	});
+}
+
+const failuresBeforeGivingUp = 10;
+
+/** A network blip, a 502 or a rate limit is waited out, since waking the agent
+ *  for it costs tokens it cannot act on. A token that stopped working is not,
+ *  and neither is an outage that outlasts ten polls. */
+export function retryable(error: unknown, failuresInRow: number): boolean {
+	const status = (error as { status?: number } | undefined)?.status;
+	return status !== 401 && failuresInRow < failuresBeforeGivingUp;
 }

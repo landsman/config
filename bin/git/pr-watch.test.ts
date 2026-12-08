@@ -14,6 +14,7 @@ import {
 	parseUrl,
 	PullRequestState,
 	render,
+	retryable,
 	type Snapshot,
 } from "@bin/git/pr-watch";
 
@@ -189,6 +190,11 @@ describe("expected use", () => {
 		);
 	});
 
+	test("a PR merged before the watch began wakes the agent at once", () => {
+		const merged = { ...fromGitHub(answer()), state: PullRequestState.Merged };
+		expect(needsAction(compare(seenOf(merged, {}), merged))).toBe(true);
+	});
+
 	test("the log ends at the exit code, not at GitHub's cleanup", () => {
 		const log = [
 			"2026-12-07T10:00:00.1234567Z make: *** [lint] Error 1",
@@ -244,6 +250,13 @@ describe("bad input", () => {
 			"review:1",
 			"thread:4",
 		]);
+	});
+
+	test("a failed poll is retried, unless the token is refused or it keeps failing", () => {
+		expect(retryable(new Error("fetch failed"), 1)).toBe(true);
+		expect(retryable({ status: 502 }, 9)).toBe(true);
+		expect(retryable({ status: 401 }, 1)).toBe(false);
+		expect(retryable({ status: 502 }, 10)).toBe(false);
 	});
 
 	test("a deleted author is a ghost", () => {
