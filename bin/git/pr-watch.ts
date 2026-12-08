@@ -11,14 +11,24 @@
 // and its exit wakes it with a prompt saying what to fix. No change, no wake,
 // no tokens.
 //
-// GitHub only, through Octokit with the token `gh auth login` keeps. Another forge is one more fetch that returns a
-// Snapshot, and a host in forgeOf().
+// GitHub and Forgejo (or Gitea), one module each under pr-watch/ that turns the
+// forge's answers into a Snapshot. Another forge is one more module, and a case
+// in forgeOf().
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { $ } from "bun";
-import { Octokit } from "octokit";
-import { match, P } from "ts-pattern";
+import { match } from "ts-pattern";
+import { forgejoJobLog, forgejoSnapshot } from "@bin/git/pr-watch/forgejo";
+import { gitHubJobLog, gitHubSnapshot } from "@bin/git/pr-watch/github";
+import {
+	type Check,
+	CheckStatus,
+	type Comment,
+	Forge,
+	type PullRequest,
+	PullRequestState,
+	type Snapshot,
+} from "@bin/git/pr-watch/snapshot";
 import { cli } from "@lib/cli";
 
 const pollSeconds = 30;
@@ -43,207 +53,34 @@ function writeSeen(pullRequest: PullRequest, snapshot: Snapshot) {
 
 export function parseUrl(url = ""): PullRequest {
 	const found = url.match(
-		/^https:\/\/([^/]+)\/([^/]+)\/([^/]+)\/(?:-\/)?(?:pull|pulls|merge_requests)\/(\d+)/,
+		/^https:\/\/([^/]+)\/([^/]+)\/([^/]+)\/(?:-\/)?(pull|pulls|merge_requests)\/(\d+)/,
 	);
 	if (!found) throw new Error(`not a pull request URL: ${url || "(none)"}`);
-	const [, host, owner, repository, number] = found;
-	return { url: found[0], forge: forgeOf(host), host, owner, repository, number: Number(number) };
-}
-
-export type PullRequest = {
-	url: string;
-	forge: Forge;
-	host: string;
-	owner: string;
-	repository: string;
-	number: number;
-};
-
-export enum Forge {
-	GitHub = "github",
-}
-
-function forgeOf(host: string): Forge {
-	if (host === "github.com") return Forge.GitHub;
-	throw new Error(`${host} is not supported yet, only github.com`);
-}
-
-async function fetchSnapshot(pullRequest: PullRequest): Promise<Snapshot> {
-	return match(pullRequest.forge)
-		.with(Forge.GitHub, async () => {
-			const answer = await (
-				await github()
-			).graphql<GitHubAnswer>(gitHubQuery, {
-				owner: pullRequest.owner,
-				name: pullRequest.repository,
-				number: pullRequest.number,
-			});
-			return fromGitHub(answer);
-		})
-		.exhaustive();
-}
-
-const gitHubQuery = readFileSync(join(import.meta.dir, "queries", "pr-watch.graphql"), "utf8");
-let client: Octokit | undefined;
-
-/** Signed in as `gh` is, so there is no second token to make and keep. */
-async function github() {
-	client ??= new Octokit({
-		auth: process.env.GH_TOKEN || (await $`gh auth token`.quiet().text()).trim(),
-	});
-	return client;
-}
-
-/** One forge's pull request, reduced to what the watch compares. */
-export type Snapshot = {
-	state: PullRequestState;
-	head: string;
-	comments: Comment[];
-	checks: Check[];
-};
-
-export enum PullRequestState {
-	Open = "open",
-	Merged = "merged",
-	Closed = "closed",
-}
-
-export type Comment = {
-	id: string;
-	/** A bot posts a placeholder and rewrites it with the review, so an edit is new too. */
-	updatedAt: string;
-	author: string;
-	body: string;
-	url: string;
-	/** `path:line` for an inline comment, a review's verdict for a review. */
-	where?: string;
-};
-
-export type Check = {
-	/** Name, prefixed with its workflow when it has one; unique per head commit. */
-	name: string;
-	status: CheckStatus;
-	url: string;
-	/** The GitHub Actions job id, which its log is read by. */
-	jobId?: number;
-};
-
-export enum CheckStatus {
-	Pending = "pending",
-	Passed = "passed",
-	Failed = "failed",
-	Skipped = "skipped",
-}
-
-/** The GraphQL answer as a Snapshot. Leaves out resolved threads and review
- *  wrappers that carry no text and no verdict. The signed-in account's own
- *  comments stay: an agent replies as me, but I review as me too. */
-// ponytail: last 100 of each, and the first 100 checks, with no paging; a PR past
-// that is read on the web. A reply in a thread already resolved is not seen at all.
-export function fromGitHub(answer: GitHubAnswer): Snapshot {
-	const pull = answer.repository.pullRequest;
-	// Each kind numbers its own ids, so a review and a comment can share one.
-	const comment = (kind: string, node: GitHubComment, where?: string): Comment => ({
-		id: `${kind}:${node.databaseId}`,
-		updatedAt: node.updatedAt,
-		author: node.author?.login ?? "ghost",
-		body: node.body,
-		url: node.url,
-		where,
-	});
-	const conversation = pull.comments.nodes.map((node) => comment("issue", node));
-	const reviews = pull.reviews.nodes
-		.filter((review) => review.body || review.state !== "COMMENTED")
-		.map((review) => comment("review", review, review.state.toLowerCase().replaceAll("_", " ")));
-	const threads = pull.reviewThreads.nodes
-		.filter((thread) => !thread.isResolved)
-		.flatMap((thread) => thread.comments.nodes)
-		.map((node) =>
-			comment("thread", node, `${node.path}:${node.line ?? node.originalLine ?? "?"}`),
-		);
-	const contexts = pull.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
+	const [, host, owner, repository, kind, number] = found;
 	return {
-		state: match(pull.state)
-			.with("OPEN", () => PullRequestState.Open)
-			.with("MERGED", () => PullRequestState.Merged)
-			.with("CLOSED", () => PullRequestState.Closed)
-			.exhaustive(),
-		head: pull.headRefOid,
-		comments: [...conversation, ...reviews, ...threads],
-		checks: contexts.map(checkFromGitHub),
+		url: found[0],
+		forge: forgeOf(host, kind),
+		host,
+		owner,
+		repository,
+		number: Number(number),
 	};
 }
 
-/** The part of queries/pr-watch.graphql's answer that is read. */
-export type GitHubAnswer = {
-	repository: {
-		pullRequest: {
-			state: "OPEN" | "CLOSED" | "MERGED";
-			headRefOid: string;
-			comments: Nodes<GitHubComment>;
-			reviews: Nodes<GitHubComment & { state: string }>;
-			reviewThreads: Nodes<{
-				isResolved: boolean;
-				comments: Nodes<
-					GitHubComment & { path: string; line: number | null; originalLine: number | null }
-				>;
-			}>;
-			commits: Nodes<{ commit: { statusCheckRollup: { contexts: Nodes<GitHubContext> } | null } }>;
-		};
-	};
-};
+/** The host decides GitHub; on any other host, the path's `pulls` (Forgejo and
+ *  Gitea) or `merge_requests` (GitLab) does. */
+function forgeOf(host: string, kind: string): Forge {
+	if (host === "github.com") return Forge.GitHub;
+	if (kind === "pulls") return Forge.Forgejo;
+	throw new Error(`${host} is not supported yet, only GitHub, Forgejo and Gitea`);
+}
 
-type Nodes<T> = { nodes: T[] };
-
-type GitHubComment = {
-	databaseId: number;
-	author: { login: string } | null;
-	body: string;
-	url: string;
-	updatedAt: string;
-};
-
-type GitHubContext =
-	| {
-			__typename: "CheckRun";
-			databaseId: number;
-			name: string;
-			status: string;
-			conclusion: string | null;
-			detailsUrl: string;
-			checkSuite: { workflowRun: { workflow: { name: string } } | null } | null;
-	  }
-	| { __typename: "StatusContext"; context: string; state: string; targetUrl: string | null };
-
-function checkFromGitHub(context: GitHubContext): Check {
-	return match(context)
-		.with({ __typename: "CheckRun" }, (run) => {
-			const workflow = run.checkSuite?.workflowRun?.workflow.name;
-			return {
-				name: workflow ? `${workflow} / ${run.name}` : run.name,
-				status:
-					run.status === "COMPLETED" ? statusOfConclusion(run.conclusion) : CheckStatus.Pending,
-				url: run.detailsUrl,
-				// Only a GitHub Actions run has a job, and a log to read by its id.
-				jobId: workflow ? run.databaseId : undefined,
-			};
-		})
-		.with({ __typename: "StatusContext" }, (status) => ({
-			name: status.context,
-			status: match(status.state)
-				.with("SUCCESS", () => CheckStatus.Passed)
-				.with(P.union("FAILURE", "ERROR"), () => CheckStatus.Failed)
-				.otherwise(() => CheckStatus.Pending),
-			url: status.targetUrl ?? "",
-		}))
+function fetchSnapshot(pullRequest: PullRequest): Promise<Snapshot> {
+	return match(pullRequest.forge)
+		.with(Forge.GitHub, () => gitHubSnapshot(pullRequest))
+		.with(Forge.Forgejo, () => forgejoSnapshot(pullRequest))
 		.exhaustive();
 }
-
-const statusOfConclusion = (conclusion: string | null) =>
-	match(conclusion)
-		.with("SUCCESS", () => CheckStatus.Passed)
-		.with(P.union("NEUTRAL", "SKIPPED"), () => CheckStatus.Skipped)
-		.otherwise(() => CheckStatus.Failed);
 
 /** What was already printed for a PR. */
 export type Seen = {
@@ -251,8 +88,8 @@ export type Seen = {
 	head: string;
 	/** Each as `id@updatedAt`, so an edited comment reads as new. */
 	comments: string[];
-	/** Check name to its result, as `status@jobId` when it is a job, since a
-	 *  rerun that fails again is a new job with the same name and status. */
+	/** Check name to its result, as `status@jobId[.attempt]` when it is a job,
+	 *  since a rerun that fails again has the same name and status. */
 	checks: Record<string, string>;
 };
 
@@ -264,7 +101,9 @@ export const seenOf = (snapshot: Snapshot): Seen => ({
 });
 
 const checkResult = (check: Check) =>
-	check.jobId ? `${check.status}@${check.jobId}` : check.status;
+	check.job
+		? `${check.status}@${check.job.id}${check.job.attempt ? `.${check.job.attempt}` : ""}`
+		: check.status;
 
 function stateFile(pullRequest: PullRequest) {
 	const root = process.env.XDG_STATE_HOME || join(homedir(), ".local", "state");
@@ -332,18 +171,16 @@ const failed = (report: Report) =>
 const logLines = 40;
 
 async function failedLogs(pullRequest: PullRequest, checks: Check[]) {
-	const octokit = await github();
 	const downloads = checks
-		.filter((check) => check.status === CheckStatus.Failed && check.jobId)
+		.filter((check) => check.status === CheckStatus.Failed)
 		.map(async (check) => {
-			const log = await octokit.rest.actions
-				.downloadJobLogsForWorkflowRun({
-					owner: pullRequest.owner,
-					repo: pullRequest.repository,
-					job_id: check.jobId as number,
-				})
-				.catch(() => undefined); // logs expired or not readable: the URL still says where
-			return [check.name, log && logTail(String(log.data))] as const;
+			const job = check.job;
+			if (!job) return [check.name, undefined] as const;
+			const log = await match(pullRequest.forge)
+				.with(Forge.GitHub, () => gitHubJobLog(pullRequest, job))
+				.with(Forge.Forgejo, () => forgejoJobLog(pullRequest, job))
+				.exhaustive();
+			return [check.name, log && logTail(log)] as const;
 		});
 	const logs = new Map<string, string>();
 	for (const [name, log] of await Promise.all(downloads)) {
@@ -352,11 +189,14 @@ async function failedLogs(pullRequest: PullRequest, checks: Check[]) {
 	return logs;
 }
 
-/** The last lines of a job log before GitHub's own cleanup steps, which is
- *  where the error and the exit code are, without the timestamp on each line. */
+/** The last lines of a job log before the runner's own cleanup steps, which is
+ *  where the error and the exit code are, without the timestamp on each line.
+ *  GitHub starts cleaning up with `Post job cleanup.`, Forgejo with `⭐ Run Post`. */
 export function logTail(log: string) {
 	const lines = log.split("\n").map((line) => line.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /, ""));
-	const cleanup = lines.findIndex((line) => line.startsWith("Post job cleanup."));
+	const cleanup = lines.findIndex(
+		(line) => line.startsWith("Post job cleanup.") || line.startsWith("⭐ Run Post "),
+	);
 	return lines
 		.slice(0, cleanup === -1 ? undefined : cleanup)
 		.join("\n")
@@ -378,10 +218,7 @@ export function render(report: Report, url: string): string {
 	lines.push(checksLine(snapshot.checks));
 	for (const check of failed(report)) {
 		const log = report.failedLogs.get(check.name);
-		const exitCode = log
-			?.match(/exit code (\d+)/g)
-			?.at(-1)
-			?.replace("exit code ", "");
+		const exitCode = exitCodeOf(log);
 		lines.push(`  failed: ${check.name}${exitCode ? ` (exit ${exitCode})` : ""} ${check.url}`);
 		if (log) lines.push(indent(log, "    | "));
 	}
@@ -395,6 +232,9 @@ export function render(report: Report, url: string): string {
 	}
 	return [...lines, "", ...todo(report, url)].join("\n");
 }
+
+/** GitHub writes `exit code 2`, Forgejo `exitcode '2'`; the last one is the job's. */
+const exitCodeOf = (log?: string) => [...(log?.matchAll(/exit ?code '?(\d+)/g) ?? [])].at(-1)?.[1];
 
 function todo(report: Report, url: string): string[] {
 	const script = "~/projects/landsman/config/bin/git/pr-watch.ts";

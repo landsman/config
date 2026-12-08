@@ -3,21 +3,17 @@
 // and a failed job's exit code lost under GitHub's cleanup steps.
 import { describe, expect, test } from "bun:test";
 import {
-	CheckStatus,
 	cleanBody,
 	compare,
-	Forge,
-	fromGitHub,
-	type GitHubAnswer,
 	needsAction,
 	logTail,
 	parseUrl,
-	PullRequestState,
 	render,
 	retryable,
 	seenOf as seenOfSnapshot,
-	type Snapshot,
 } from "@bin/git/pr-watch";
+import { fromGitHub, type GitHubAnswer } from "@bin/git/pr-watch/github";
+import { CheckStatus, Forge, PullRequestState, type Snapshot } from "@bin/git/pr-watch/snapshot";
 
 const answer = (): GitHubAnswer => ({
 	repository: {
@@ -110,6 +106,11 @@ describe("expected use", () => {
 		});
 	});
 
+	test("a pulls URL on any other host is Forgejo or Gitea", () => {
+		expect(parseUrl("https://git.example.org/o/r/pulls/3/files").forge).toBe(Forge.Forgejo);
+		expect(parseUrl("https://codeberg.org/o/r/pulls/3").forge).toBe(Forge.Forgejo);
+	});
+
 	test("unresolved threads, verdicts and the conversation are comments; the rest is not", () => {
 		const snapshot = fromGitHub(answer());
 		expect(snapshot.comments.map((comment) => [comment.id, comment.where])).toEqual([
@@ -122,7 +123,7 @@ describe("expected use", () => {
 
 	test("an Actions check has its workflow in the name and a job id; a status has neither", () => {
 		expect(fromGitHub(answer()).checks).toEqual([
-			{ name: "qa / test", status: CheckStatus.Failed, url: "https://ci/77", jobId: 77 },
+			{ name: "qa / test", status: CheckStatus.Failed, url: "https://ci/77", job: { id: 77 } },
 			{ name: "deploy", status: CheckStatus.Pending, url: "" },
 		]);
 	});
@@ -189,7 +190,7 @@ describe("expected use", () => {
 		};
 		const rerun = {
 			...failedOnce,
-			checks: [{ ...failedOnce.checks[0], jobId: 78 }, failedOnce.checks[1]],
+			checks: [{ ...failedOnce.checks[0], job: { id: 78 } }, failedOnce.checks[1]],
 		};
 		const report = compare(seenOfSnapshot(failedOnce), rerun);
 		expect(report.finishedChecks.map((check) => check.name)).toEqual(["qa / test"]);
@@ -235,6 +236,20 @@ describe("expected use", () => {
 		);
 	});
 
+	test("a Forgejo log ends at its exit code too", () => {
+		const log = [
+			"2026-12-08T17:23:50.6Z Ran 86 rules on 2400 files: 1 finding.",
+			"2026-12-08T17:23:51.1Z ⚙️ [runner]: exitcode '1': failure",
+			"2026-12-08T17:23:51.1Z ⭐ Run Post 📥 Checkout",
+			"2026-12-08T17:23:51.4Z 🏁  Job failed",
+		].join("\n");
+		const tail = logTail(log);
+		expect(tail).toBe("Ran 86 rules on 2400 files: 1 finding.\n⚙️ [runner]: exitcode '1': failure");
+		const report = compare(undefined, fromGitHub(answer()));
+		report.failedLogs.set("qa / test", tail);
+		expect(render(report, url)).toContain("failed: qa / test (exit 1)");
+	});
+
 	test("a failed check is printed with its exit code and log", () => {
 		const report = compare(undefined, fromGitHub(answer()));
 		report.failedLogs.set("qa / test", "boom\n##[error]Process completed with exit code 2.");
@@ -257,8 +272,9 @@ describe("bad input", () => {
 		expect(() => parseUrl("https://gitlab.com/o/r/-/merge_requests/3")).toThrow(
 			"gitlab.com is not supported yet",
 		);
-		expect(() => parseUrl("https://git.example.org/o/r/pulls/3")).toThrow(
-			"git.example.org is not supported yet",
+		// GitHub's path on another host: GitHub Enterprise, not read yet.
+		expect(() => parseUrl("https://github.example.org/o/r/pull/3")).toThrow(
+			"github.example.org is not supported yet",
 		);
 	});
 
