@@ -38,6 +38,10 @@ port itself would take `pf`, whose `/etc/pf.conf` macOS rewrites on updates, so
 it would need an anchor and a LaunchDaemon to load it. Not done until the
 visible port is worth that.
 
+The same line locks out everything off the tailnet on both machines, the owner
+included: `ssh localhost` and a login from the local network are refused too.
+With Tailscale down, the way back in is the machine's own keyboard.
+
 `apply` turns Remote Login on through `launchctl`, which needs no Full Disk
 Access, unlike `systemsetup -setremotelogin`. launchd starts one sshd per
 connection, so a changed config is read by the next login without a reload.
