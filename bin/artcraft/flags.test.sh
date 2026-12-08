@@ -35,6 +35,12 @@ printf '[other]\nx = 1\n' >"$f"
 "$script" "$f" >/dev/null
 check "adds the table once when the file has none" "$f" $'[other]\nx = 1\n\n[flags]\nAI-MCP = true'
 
+f="$t/inline.toml"
+printf 'flags = { AI-MCP = false }\n' >"$f"
+if "$script" "$f" >/dev/null 2>&1; then echo "FAIL refuses an inline flags table"; fails=$((fails + 1)); else
+	check "refuses an inline flags table" "$f" 'flags = { AI-MCP = false }'
+fi
+
 home="$t/home"
 mkdir -p "$home"
 HOME=$home XDG_CONFIG_HOME="$home/.config" "$script" >/dev/null

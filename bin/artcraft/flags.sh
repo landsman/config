@@ -46,6 +46,12 @@ else
 	[ -d "$(dirname "$file")" ] || exit 0
 fi
 before=$(cat "$file" 2>/dev/null || true)
+# `flags = {...}` or `flags.X = ...` is valid TOML that enable() cannot see;
+# adding a [flags] table beside it would break the file without a word.
+if printf '%s\n' "$before" | grep -Eq '^[[:space:]]*"?flags"?[[:space:]]*[.=]'; then
+	echo "$file: flags written as an inline table or dotted keys, set ${wanted[*]} by hand" >&2
+	exit 1
+fi
 after="$before"
 for flag in "${wanted[@]}"; do
 	after=$(printf '%s' "$after" | enable "$flag")
