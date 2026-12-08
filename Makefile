@@ -607,6 +607,8 @@ brain: ## ask where the brain is checked out (cloning it if missing), save it as
 .PHONY: claude
 claude: ## register the user-scope MCP servers, then set the machine-local values they read (Azure DevOps org, Forgejo URL)
 	@DEVICE=$(DEVICE) $(BUN) bin/mcp/user-servers.ts install
+	@# The ArtCraft server's gateway only answers with the suite's AI-MCP flag on.
+	@./bin/artcraft/flags.sh
 	@# A shell drop-in rather than ~/.claude/settings.local.json, because the
 	@# expansion in the `sh -c` entries reads the process environment and the settings
 	@# `env` block does not feed it. Both .bashrc and os/macos/.zshrc glob that

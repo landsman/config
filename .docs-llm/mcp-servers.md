@@ -275,6 +275,29 @@ The app's settings tab offers `claude mcp add adminer-desktop …`. Skip it: it
 writes an unguarded entry under the same name, which the next `make claude`
 replaces anyway.
 
+## ArtCraft
+
+The Craft apps (FigCraft, GridCraft, WordCraft...) reach an agent through one
+gateway, `craft-ai-mcp`, which ArtCraft Launcher copies into
+`ArtCraft/mcp/bin` under the per-user config folder. It answers with the
+apps listed in `ArtCraft/mcp/apps.json`, and both exist only while the
+launcher's **Settings > AI agents > Let AI agents use Craft apps** is on.
+
+That panel is behind the suite's `AI-MCP` feature flag, off by default, and
+launcher 0.20.7 has no switch for it, so `make claude` sets it in
+`ArtCraft/flags.toml` (`bin/artcraft/flags.sh`). Only where the launcher
+has already made its `ArtCraft` folder, so on a new machine open the
+launcher once, then run `make claude` again. Apps read the flag at start,
+so restart them after that.
+
+Guarded on the gateway binary, so a machine without the launcher gets no
+server. The launcher's **Add** button writes an unguarded `ArtCraft` entry
+under the same name, which the next `make claude` replaces. Claude Desktop
+is not managed here; its entry stays the launcher's. Neither is Windows:
+it has no `make claude` (see below), so there the launcher's own switch and
+**Add** button are the setup. The server's command and `flags.sh` each find
+the per-user folder on their own, so a change to one goes into the other.
+
 ## Common commands
 
 | Command                    | Purpose                                    |
