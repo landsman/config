@@ -21,6 +21,13 @@
 //   A break therefore has to sit outside other tags, between sentences.
 // - <prosody rate="75%"> works, but weakly: 75% read 11% slower, 125% 16%
 //   faster. Punctuation and short sentences shape it more than any tag.
+// - postUtteranceDelay adds no samples to what write() hands over (two
+//   utterances with 2 s between were exactly as long as with none), so it
+//   cannot stand in for the silence written here.
+// - AVSpeechUtterance.rate and pitchMultiplier do nothing on an SSML
+//   utterance, Apple says so (init(ssmlRepresentation:)); on plain text rate
+//   is weak too: 0.4 against the default 0.5 read only 9% slower.
+// Apple documents no list of the SSML it supports, per voice or at all.
 import AVFoundation
 
 // MARK: decisions, covered by selftest
