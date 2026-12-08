@@ -88,7 +88,7 @@ const inline = (id: number, login: string, path: string, line: number) => ({
 const url = "https://github.com/o/r/pull/12";
 
 /** What the watch would have remembered after printing this snapshot. */
-const seenOf = (snapshot: Snapshot, checks: Record<string, CheckStatus>) => ({
+const seenOf = (snapshot: Snapshot, checks: Record<string, string>) => ({
 	...seenOfSnapshot(snapshot),
 	checks,
 });
@@ -137,7 +137,7 @@ describe("expected use", () => {
 
 	test("the same state a second time is not new", () => {
 		const snapshot = fromGitHub(answer());
-		const seen = seenOf(snapshot, { "qa / test": CheckStatus.Failed });
+		const seen = seenOfSnapshot(snapshot);
 		const report = compare(seen, snapshot);
 		expect(report.newComments).toEqual([]);
 		expect(report.finishedChecks).toEqual([]);
@@ -158,7 +158,10 @@ describe("expected use", () => {
 
 	test("a new comment wakes the agent, and the prompt says to answer it", () => {
 		const snapshot = settled(fromGitHub(answer()));
-		const seen = { ...seenOf(snapshot, {}), comments: seenOfSnapshot(snapshot).comments.slice(0, 2) };
+		const seen = {
+			...seenOf(snapshot, {}),
+			comments: seenOfSnapshot(snapshot).comments.slice(0, 2),
+		};
 		const report = compare(seen, snapshot);
 		expect(report.newComments.map((comment) => comment.id)).toEqual(["thread:4"]);
 		expect(needsAction(report)).toBe(true);
@@ -176,6 +179,22 @@ describe("expected use", () => {
 		const report = compare(seenOf(placeholder, {}), settled(fromGitHub(edited)));
 		expect(report.newComments.map((comment) => comment.id)).toEqual(["issue:1"]);
 		expect(needsAction(report)).toBe(true);
+	});
+
+	test("a rerun that fails again is a new failure", () => {
+		const snapshot = settled(fromGitHub(answer()));
+		const failedOnce = {
+			...snapshot,
+			checks: [{ ...snapshot.checks[0], status: CheckStatus.Failed }, snapshot.checks[1]],
+		};
+		const rerun = {
+			...failedOnce,
+			checks: [{ ...failedOnce.checks[0], jobId: 78 }, failedOnce.checks[1]],
+		};
+		const report = compare(seenOfSnapshot(failedOnce), rerun);
+		expect(report.finishedChecks.map((check) => check.name)).toEqual(["qa / test"]);
+		expect(needsAction(report)).toBe(true);
+		expect(needsAction(compare(seenOfSnapshot(failedOnce), failedOnce))).toBe(false);
 	});
 
 	test("a new head forgets the old head's results", () => {
@@ -254,7 +273,10 @@ describe("bad input", () => {
 		const same = answer();
 		same.repository.pullRequest.reviews.nodes[1].databaseId = 1;
 		const snapshot = fromGitHub(same);
-		const seen = { ...seenOf(snapshot, {}), comments: seenOfSnapshot(snapshot).comments.slice(0, 1) };
+		const seen = {
+			...seenOf(snapshot, {}),
+			comments: seenOfSnapshot(snapshot).comments.slice(0, 1),
+		};
 		expect(compare(seen, snapshot).newComments.map((comment) => comment.id)).toEqual([
 			"review:1",
 			"thread:4",

@@ -250,15 +250,20 @@ export type Seen = {
 	head: string;
 	/** Each as `id@updatedAt`, so an edited comment reads as new. */
 	comments: string[];
-	checks: Record<string, CheckStatus>;
+	/** Check name to its result, as `status@jobId` when it is a job, since a
+	 *  rerun that fails again is a new job with the same name and status. */
+	checks: Record<string, string>;
 };
 
 export const seenOf = (snapshot: Snapshot): Seen => ({
 	state: snapshot.state,
 	head: snapshot.head,
 	comments: snapshot.comments.map(commentVersion),
-	checks: Object.fromEntries(snapshot.checks.map((check) => [check.name, check.status])),
+	checks: Object.fromEntries(snapshot.checks.map((check) => [check.name, checkResult(check)])),
 });
+
+const checkResult = (check: Check) =>
+	check.jobId ? `${check.status}@${check.jobId}` : check.status;
 
 function stateFile(pullRequest: PullRequest) {
 	const root = process.env.XDG_STATE_HOME || join(homedir(), ".local", "state");
@@ -287,7 +292,8 @@ export function compare(seen: Seen | undefined, snapshot: Snapshot): Report {
 		headChanged: seen !== undefined && seen.head !== snapshot.head,
 		newComments: snapshot.comments.filter((comment) => !seenComments.has(commentVersion(comment))),
 		finishedChecks: snapshot.checks.filter(
-			(check) => check.status !== CheckStatus.Pending && seenChecks[check.name] !== check.status,
+			(check) =>
+				check.status !== CheckStatus.Pending && seenChecks[check.name] !== checkResult(check),
 		),
 		failedLogs: new Map(),
 	};
