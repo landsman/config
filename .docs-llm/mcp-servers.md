@@ -285,8 +285,10 @@ launcher's **Settings > AI agents > Let AI agents use Craft apps** is on.
 
 That panel is behind the suite's `AI-MCP` feature flag, off by default, and
 launcher 0.20.7 has no switch for it, so `make claude` sets it in
-`ArtCraft/flags.toml` (`bin/artcraft/flags.sh`). Apps read the flag at
-start, so restart them after the first run.
+`ArtCraft/flags.toml` (`bin/artcraft/flags.sh`). Only where the launcher
+has already made its `ArtCraft` folder, so on a new machine open the
+launcher once, then run `make claude` again. Apps read the flag at start,
+so restart them after that.
 
 Guarded on the gateway binary, so a machine without the launcher gets no
 server. The launcher's **Add** button writes an unguarded `ArtCraft` entry

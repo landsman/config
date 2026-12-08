@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # What flags.sh could get wrong silently: drop a flag the launcher set, leave
 # AI-MCP off when the file says false, or add a second [flags] table, which
-# TOML refuses, so every flag falls back to off without an error.
+# TOML refuses, so every flag falls back to off without an error. Or leave an
+# ArtCraft folder on a machine that has no launcher.
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/flags.sh"
@@ -33,5 +34,14 @@ f="$t/other.toml"
 printf '[other]\nx = 1\n' >"$f"
 "$script" "$f" >/dev/null
 check "adds the table once when the file has none" "$f" $'[other]\nx = 1\n\n[flags]\nAI-MCP = true'
+
+home="$t/home"
+mkdir -p "$home"
+HOME=$home XDG_CONFIG_HOME="$home/.config" "$script" >/dev/null
+if [ -z "$(find "$home" -mindepth 1 -print -quit)" ]; then echo "ok   writes nothing without the launcher's folder"; else
+	echo "FAIL writes nothing without the launcher's folder"
+	find "$home" -mindepth 1
+	fails=$((fails + 1))
+fi
 
 exit $((fails > 0))

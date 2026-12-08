@@ -12,7 +12,8 @@
 # renaming over it, which turns a symlink into a real file that `make restow`
 # then trips on. So only the flags named here are set; any other line stays.
 #
-# usage: flags.sh [file]    default: the per-user path for this OS
+# usage: flags.sh [file]    default: the per-user path for this OS, and only
+#                           once the launcher has made its folder there
 set -euo pipefail
 
 wanted=(AI-MCP)
@@ -36,8 +37,14 @@ enable() {
 	'
 }
 
-file="${1:-$(default_path)}"
-mkdir -p "$(dirname "$file")"
+if [ $# -gt 0 ]; then
+	file=$1
+	mkdir -p "$(dirname "$file")"
+else
+	# No launcher, no ArtCraft folder: leave nothing behind on that machine.
+	file=$(default_path)
+	[ -d "$(dirname "$file")" ] || exit 0
+fi
 before=$(cat "$file" 2>/dev/null || true)
 after="$before"
 for flag in "${wanted[@]}"; do
