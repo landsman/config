@@ -135,7 +135,9 @@ export enum CheckStatus {
 /** The GraphQL answer as a Snapshot. Leaves out resolved threads and review
  *  wrappers that carry no text and no verdict. The signed-in account's own
  *  comments stay: an agent replies as me, but I review as me too. */
-// ponytail: last 100 of each and no paging; a PR past 100 comments is read on the web.
+// ponytail: last 100 of each, and the first 100 checks, with no paging; a PR past
+// that is read on the web. A comment is known by its id, so an edit to it is not
+// new, and a reply in a thread already resolved is not seen at all.
 export function fromGitHub(answer: GitHubAnswer): Snapshot {
 	const pull = answer.repository.pullRequest;
 	// Each kind numbers its own ids, so a review and a comment can share one.
@@ -153,7 +155,9 @@ export function fromGitHub(answer: GitHubAnswer): Snapshot {
 	const threads = pull.reviewThreads.nodes
 		.filter((thread) => !thread.isResolved)
 		.flatMap((thread) => thread.comments.nodes)
-		.map((node) => comment("thread", node, `${node.path}:${node.line ?? node.originalLine ?? "?"}`));
+		.map((node) =>
+			comment("thread", node, `${node.path}:${node.line ?? node.originalLine ?? "?"}`),
+		);
 	const contexts = pull.commits.nodes[0]?.commit.statusCheckRollup?.contexts.nodes ?? [];
 	return {
 		state: match(pull.state)
@@ -315,19 +319,22 @@ const failed = (report: Report) =>
 const logLines = 40;
 
 async function failedLogs(pullRequest: PullRequest, checks: Check[]) {
+	const octokit = await github();
+	const downloads = checks
+		.filter((check) => check.status === CheckStatus.Failed && check.jobId)
+		.map(async (check) => {
+			const log = await octokit.rest.actions
+				.downloadJobLogsForWorkflowRun({
+					owner: pullRequest.owner,
+					repo: pullRequest.repository,
+					job_id: check.jobId as number,
+				})
+				.catch(() => undefined); // logs expired or not readable: the URL still says where
+			return [check.name, log && logTail(String(log.data))] as const;
+		});
 	const logs = new Map<string, string>();
-	for (const check of checks) {
-		if (check.status !== CheckStatus.Failed || !check.jobId) continue;
-		const log = await (
-			await github()
-		).rest.actions
-			.downloadJobLogsForWorkflowRun({
-				owner: pullRequest.owner,
-				repo: pullRequest.repository,
-				job_id: check.jobId,
-			})
-			.catch(() => undefined); // logs expired or not readable: the URL still says where
-		if (log) logs.set(check.name, logTail(String(log.data)));
+	for (const [name, log] of await Promise.all(downloads)) {
+		if (log) logs.set(name, log);
 	}
 	return logs;
 }
