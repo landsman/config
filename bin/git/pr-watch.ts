@@ -88,8 +88,9 @@ let client: Octokit | undefined;
 
 /** Signed in as `gh` is, so there is no second token to make and keep. */
 async function github() {
-	const token = process.env.GH_TOKEN || (await $`gh auth token`.quiet().text()).trim();
-	client ??= new Octokit({ auth: token });
+	client ??= new Octokit({
+		auth: process.env.GH_TOKEN || (await $`gh auth token`.quiet().text()).trim(),
+	});
 	return client;
 }
 
