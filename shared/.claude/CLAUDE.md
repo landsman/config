@@ -4,7 +4,7 @@ A rule there loads unconditionally unless it declares `paths:` frontmatter,
 which scopes it to the files it is about. A rule earns that scoping only when
 its trigger is a file path *and* breaking it shows up in a diff — GitHub Actions,
 Forgejo Actions, Makefiles, shell scripts, writing for agents, the order inside
-a source file, TypeScript imports, ts-pattern, SVG icons, SQL files and case twins are the eleven so far. The rest override a
+a source file, TypeScript imports, ts-pattern, SVG icons, SQL files, case twins and Docker Compose files are the twelve so far. The rest override a
 default I would otherwise fall back to, so they have to be in context before
 the mistake, not after.
 
@@ -36,6 +36,7 @@ the mistake, not after.
 | [SVG icons are files](rules/svg-icons.md) | an icon goes into a component or a template: an `.svg` file, recoloured by a CSS mask, never inline markup — scoped; read it before drawing an icon |
 | [SQL is a file](rules/sql-files.md) | SQL is written by hand in code: a `.sql` file in a `queries/` folder beside its caller, never a string — scoped; read it before writing a query |
 | [Case twins](rules/case-twins.md) | two names in one scope that differ only in case or separators (`MAILS`, `mails`): a name for what tells them apart, and a lint in CI; scoped, read it before naming a member in a `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.kt` or `.java` file |
+| [Docker Compose files](rules/docker-compose.md) | writing a compose file; first of all a published port is `"127.0.0.1:8080:80"`, never `"8080:80"`, which opens it to the whole network; scoped, read it before creating one |
 | [The database is the source of truth](rules/source-of-truth.md) | state is about to live outside the database — memory, a session, a cache, a queue — or two writers race |
 | [Brain](rules/brain.md) | researching something, or asked to remember it for later |
 | [Deep research](rules/deep-research.md) | a research needs many sources, a new dependency included — it goes to Perplexity as a prompt, unless I say to do it myself |
