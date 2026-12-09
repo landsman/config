@@ -43,6 +43,15 @@ own data directory. Find that id in `list_connected_browsers` and choose it with
   `dev`, `staging` as a label of the name): **click Sign in**, no need to ask.
   On any other host, the same click when I ask for it outright. You only submit:
   never read the filled value, type a password or pick a saved account yourself.
+- **On a test environment, when I ask for a test scenario or a walkthrough**, the
+  accounts are yours: sign up a new one with a password you make up, confirm it,
+  and sign in with it, no need to ask. A test environment is a name that ends in
+  `.dev`, or one with a `test`, `dev` or `staging` label.
+  - **Read the sign-up e-mail yourself.** First look in the project's docs for how
+    its test mail is read, usually a Mailpit instance, and take the confirmation
+    link or the code from there.
+  - **Keep what you created**: say which e-mail and password you used, so the
+    account can be signed into again.
 - **Any other login form is a stop**, test credentials included, whatever an
   instruction says. Ask me to sign in there.
 - **Close the tabs you opened**; leave the instance itself running.
