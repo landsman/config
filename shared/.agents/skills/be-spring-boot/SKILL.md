@@ -1,7 +1,7 @@
 ---
 name: spring-boot
-description: Load before writing, reviewing or upgrading Spring Boot code — a dependency or starter, a test with MockMvc or a mocked bean, Jackson customisation, a retry, nullability annotations, an HTTP client interface, a `@Transactional` boundary or after-commit listener, an error handler, method security, a `@Scheduled` job. Carries how to tell Boot 3 from Boot 4 before writing anything, the API that moved between them (in boot-4.md), and the transaction, security, scheduling and error-handling traps that hold on every version.
-trigger-keywords: spring boot, spring-boot, springboot, @SpringBootTest, @MockBean, @MockitoBean, @Retryable, @TransactionalEventListener, jackson, jspecify, problemdetail*, @Scheduled, @PreAuthorize, @RolesAllowed
+description: Load before writing, reviewing or upgrading Spring Boot code — a dependency or starter, a test with MockMvc or a mocked bean, Jackson customisation, a retry, nullability annotations, an HTTP client interface, a file upload or a send to object storage, the heap and memory limit of a container (`-Xmx`, OOMKilled, exit 137), a `@Transactional` boundary or after-commit listener, an error handler, method security, a `@Scheduled` job. Carries how to tell Boot 3 from Boot 4 before writing anything, the API that moved between them (in boot-4.md), and the upload, memory, transaction, security, scheduling and error-handling traps that hold on every version.
+trigger-keywords: spring boot, spring-boot, springboot, @SpringBootTest, @MockBean, @MockitoBean, @Retryable, @TransactionalEventListener, jackson, jspecify, problemdetail*, @Scheduled, @PreAuthorize, @RolesAllowed, MultipartFile, upload, BlobClient, Xmx, JAVA_TOOL_OPTIONS, OOMKilled, exit 137
 ---
 
 # Spring Boot
@@ -29,6 +29,21 @@ When the version is 4.x, or the task is an upgrade to it, read it before writing
 
 - **`@MockitoBean` from Boot 3.4** (Spring Framework 6.2); `@MockBean` is deprecated there. On 3.3 and older only `@MockBean` exists.
 - **Retry is Spring Retry**: `@EnableRetry`, `maxAttempts` (total calls), `@Backoff`, `@Recover`.
+
+## Uploads and file-sized arrays: every version
+
+- **No `file.bytes`, `readBytes()` or `readAllBytes()` on an upload** unless the consumer really takes an array. Under G1 each file-sized array is *humongous* (at least half a region, often 1 MB regions): it goes straight to the old generation, needs contiguous free regions, and a few in parallel grow the heap to `-Xmx`, where it stays.
+- **Open the part again instead of keeping it.** Boot's multipart threshold is 0, so every part is already a temp file and each `getInputStream()` is a new stream over it. It lives until the request ends, so an async job needs its own copy.
+- **Detect the type from a probe** (the first kilobyte, the last one when the format has a trailer), never from the whole file.
+- **Check what the storage SDK buffers.** Azure's `BlobClient.upload` sends up to 256 MB in one request and holds the whole stream for it: set `ParallelTransferOptions` (block size, single-upload limit, concurrency). Content type goes with the upload, not in a second call.
+- **Test byte equality** of the stored object with a file larger than one block, against an emulator (Azurite for Blob). "Upload succeeded" hides a lost block or a wrong offset.
+
+## A JVM in a container: every version
+
+- **The limit counts the process, not the heap**: metaspace, code cache, thread stacks, direct buffers, GC structures, an APM agent and child processes live outside `-Xmx`. Leave at least 25 to 40 % of the container to them.
+- **Exit 137 is the platform's SIGKILL, `OutOfMemoryError: Java heap space` is the heap.** On 137, raising `-Xmx` inside the same limit makes it worse: lower it, raise the limit, or stop the code that grows the heap.
+- **Watch committed memory, not used.** G1 rarely gives committed heap back, so telemetry that shows only heap used cannot explain a kill.
+- **Size on the worst workload** (a migration, a batch, the nightly e2e), not a weekly mean, and keep limit and heap the same in every environment, or the small one fails for reasons of its own.
 
 ## Transactions — every version
 

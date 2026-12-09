@@ -23,7 +23,7 @@ skills-index-test` fails when a skill has no row.
 
 | Skill | For |
 |-------|-----|
-| [spring-boot](be-spring-boot/SKILL.md) | Boot 3 against Boot 4, transactions, error handling |
+| [spring-boot](be-spring-boot/SKILL.md) | Boot 3 against Boot 4, uploads and container memory, transactions, error handling |
 | [orm](be-orm/SKILL.md) | Hibernate, JPA and Doctrine: N+1, fetch plans, batches |
 | [postgres](be-postgres/SKILL.md) | tables, indexes, upserts, contended writes, live migrations |
 | [sqlite](be-sqlite/SKILL.md) | `:name` parameters, bun:sqlite strict mode, another app's database read-only, tests |
