@@ -16,8 +16,10 @@ import io.gitlab.arturbosch.detekt.api.Severity
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassOrObject
+import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
+import org.jetbrains.kotlin.psi.KtObjectDeclaration
 
 class CaseTwins(config: Config) : Rule(config) {
     override val issue = Issue(
@@ -29,9 +31,13 @@ class CaseTwins(config: Config) : Rule(config) {
 
     override fun visitClassBody(classBody: KtClassBody) {
         super.visitClassBody(classBody)
-        val members = constructorProperties(classBody) + classBody.declarations
-            .filterIsInstance<KtNamedDeclaration>()
-            .filter { it !is KtClassOrObject || it is KtEnumEntry }
+        val owner = classBody.parent as? KtClassOrObject ?: return
+        // A companion's members are checked with its class: `const val MAILS` in the
+        // companion beside `fun mails()` in the class is a twin to every caller.
+        if (owner is KtObjectDeclaration && owner.isCompanion()) {
+            return
+        }
+        val members = members(owner) + owner.companionObjects.flatMap { members(it) }
         for (group in caseTwins(members.mapNotNull { it.name })) {
             for (spelling in group.drop(1)) {
                 val twin = members.first { it.name == spelling }
@@ -47,12 +53,21 @@ class CaseTwins(config: Config) : Rule(config) {
         }
     }
 
-    /** A `val` or `var` in the primary constructor is a member of the class body too. */
-    private fun constructorProperties(classBody: KtClassBody): List<KtNamedDeclaration> =
-        (classBody.parent as? KtClass)
+    /**
+     * The named members of one body, with a primary constructor's `val`s and `var`s.
+     * A secondary constructor is named after its class, and a nested class is the
+     * companion case, so both are left out; an enum entry stays.
+     */
+    private fun members(owner: KtClassOrObject): List<KtNamedDeclaration> {
+        val constructorProperties = (owner as? KtClass)
             ?.primaryConstructorParameters
             ?.filter { it.hasValOrVar() }
             .orEmpty()
+        return constructorProperties + owner.declarations
+            .filterIsInstance<KtNamedDeclaration>()
+            .filter { it !is KtConstructor<*> }
+            .filter { it !is KtClassOrObject || it is KtEnumEntry }
+    }
 }
 
 /**

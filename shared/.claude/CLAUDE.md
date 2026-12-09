@@ -35,7 +35,7 @@ the mistake, not after.
 | [Branching in TypeScript](rules/ts-pattern.md) | a branch on the shape of one value: a ts-pattern `match` ending in `.exhaustive()`, not a `switch` — scoped; read it before writing a `switch` in a `.ts` or `.tsx` file |
 | [SVG icons are files](rules/svg-icons.md) | an icon goes into a component or a template: an `.svg` file, recoloured by a CSS mask, never inline markup — scoped; read it before drawing an icon |
 | [SQL is a file](rules/sql-files.md) | SQL is written by hand in code: a `.sql` file in a `queries/` folder beside its caller, never a string — scoped; read it before writing a query |
-| [Case twins](rules/case-twins.md) | two names in one scope that differ only in case or separators (`MAILS`, `mails`): a name for what tells them apart, and a lint in CI; scoped, read it before naming a member in a `.ts`, `.kt` or `.java` file |
+| [Case twins](rules/case-twins.md) | two names in one scope that differ only in case or separators (`MAILS`, `mails`): a name for what tells them apart, and a lint in CI; scoped, read it before naming a member in a `.ts`, `.tsx`, `.js`, `.kt` or `.java` file |
 | [The database is the source of truth](rules/source-of-truth.md) | state is about to live outside the database — memory, a session, a cache, a queue — or two writers race |
 | [Brain](rules/brain.md) | researching something, or asked to remember it for later |
 | [Deep research](rules/deep-research.md) | a research needs many sources, a new dependency included — it goes to Perplexity as a prompt, unless I say to do it myself |

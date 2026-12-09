@@ -3,6 +3,8 @@ paths:
   - "**/*.ts"
   - "**/*.tsx"
   - "**/*.js"
+  - "**/*.jsx"
+  - "**/*.mjs"
   - "**/*.kt"
   - "**/*.java"
 ---
@@ -22,10 +24,11 @@ where they are used. A function keeps its own name, such as
 `mailsFieldsetId(which)`. A TypeScript backing field is `#total` behind
 `get total()`, the same name and so not a twin, never `_total`.
 
-One scope means the members of one object literal, class, interface, type
-literal or enum in TypeScript. In Kotlin it is the members of one class,
-object or enum, including the constructor's `val`s, and in Java the fields and
-methods of one class.
+One scope means the members of one object literal, class (with its
+constructor's parameter properties), interface, type literal or enum in
+TypeScript and JavaScript. In Kotlin it is the members of one class, object
+or enum, including the constructor's `val`s and the companion's members, and
+in Java the fields and methods of one class.
 
 Not a twin:
 
@@ -36,7 +39,8 @@ Not a twin:
   Those live at the top level of a file, which is not checked, because a class
   `Mail` beside its instance `mail` is fine there.
 - **The same name in different scopes.**
-- **Generated code.** Exclude it in the lint's config. Do not rename it.
+- **Generated code.** Exclude it in the lint's config, by path or name, never
+  by `@Generated`, which is gone from the bytecode. Do not rename it.
 
 **CI enforces this, not review.** No common linter does, so load the
 `case-twins` skill. It has the lint for oxlint, ESLint, detekt and ArchUnit,

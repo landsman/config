@@ -23,11 +23,13 @@ that then match but are spelled differently are twins. A name repeated as it is
 is not.
 
 On 2026-12-09 each one was run against a fixture under the version in the
-table. They report the same pairs: `MAILS` and `mails`, `MAILS_BOOKED` and
-`mailsBooked`, `fooBar` and `foo_bar`, and enum `Open` and `OPEN`. A getter
+table. On it they report the same pairs: `MAILS` and `mails`, `MAILS_BOOKED`
+and `mailsBooked`, `fooBar` and `foo_bar`, and enum `Open` and `OPEN`. A getter
 and its setter, overloads, `#total` behind `total`, a computed key, `type Foo`
-beside `const Foo`, a record, and a nested class `Mail` beside `val mail` all
-pass. Only `case-twins.test.ts` runs in this repo's `make qa`. The Kotlin and
+beside `const Foo`, a record, a secondary constructor, and a nested class
+`Mail` beside `val mail` all pass. Outside a fixture they can still differ,
+because the ArchUnit one sees bytecode: a Kotlin property's getter `getMails()`
+is a member there and not in the source. Only `case-twins.test.ts` runs in this repo's `make qa`. The Kotlin and
 Java tests run in the project that copies them.
 
 ## oxlint
@@ -44,8 +46,13 @@ Node 22.18 and later, so the file needs no build step:
 ```
 
 It visits `ObjectExpression`, `ClassBody`, `TSInterfaceBody`, `TSTypeLiteral`
-and `TSEnumBody`. A computed key, a spread and an index signature have no name
-and are skipped.
+and `TSEnumBody`. A class also counts its constructor's parameter properties,
+`constructor(private readonly mails: Mails)`. A computed key, a spread and an
+index signature have no name and are skipped.
+
+Only `caseTwins` has a test. That `#total` beside `total` is not a twin rests on
+ESTree storing a private name without its `#`; a test that runs the plugin over
+a fixture under oxlint is worth adding once that matters.
 
 ## ESLint
 
@@ -80,9 +87,12 @@ lint.casetwins.CaseTwinsRuleSetProvider
 ```
 
 Then turn it on in `detekt.yml`, with `case-twins: { CaseTwins: { active: true, excludes: ['**/generated/**'] } }`.
-It checks every class, object, companion and enum body, including the
-constructor's `val`s. Nested classes are left out, because a nested type beside
-a value of the same name is the companion case.
+It checks every class, object and enum body, including the primary
+constructor's `val`s. A companion is checked together with its class, so
+`const val MAILS` there beside `fun mails()` in the class is reported, as
+ArchUnit reports it. Secondary constructors are left out, since they carry the
+class's name, and so are nested classes, because a nested type beside a value
+of the same name is the companion case.
 
 detekt has no rule of its own for this. `MemberNameEqualsClassName` compares a
 member with its class, not with another member.
@@ -106,10 +116,20 @@ Kotlin classes too:
 class ArchitectureTest {
 	@ArchTest
 	static final ArchRule noCaseTwins = classes()
-			.that().areNotAnnotatedWith(Generated.class)
+			.that().areNotAnnotatedWith(StaticMetamodel.class)
 			.should(CaseTwins.HAVE_NO_CASE_TWINS);
 }
 ```
+
+Generated code is excluded by what it leaves in the bytecode, never by
+`@Generated`: every `Generated` annotation (`javax.annotation`,
+`jakarta.annotation`, `javax.annotation.processing`) is `@Retention(SOURCE)`,
+and ArchUnit throws on `areNotAnnotatedWith` for one. Hibernate's static
+metamodel is where it hurts, since `Book_` holds `TITLE = "title"` beside the
+attribute `title` on purpose; `@StaticMetamodel` is kept at run time and
+excludes it, as does `haveSimpleNameNotEndingWith("_")`. Exclude MapStruct's
+`*Impl` and Immutables' `Immutable*` by name, or by package where the project
+gives them one.
 
 It compares fields and methods and leaves out constructors and synthetic
 members, because `<init>` beside `init()` and an enum's `$VALUES` beside

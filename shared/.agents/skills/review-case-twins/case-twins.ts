@@ -17,7 +17,8 @@ export default {
 				const check = (members: MemberNode[]) => reportTwins(context, members);
 				return {
 					ObjectExpression: (node: { properties: MemberNode[] }) => check(node.properties),
-					ClassBody: (node: { body: MemberNode[] }) => check(node.body),
+					ClassBody: (node: { body: MemberNode[] }) =>
+						check([...node.body, ...parameterProperties(node.body)]),
 					TSInterfaceBody: (node: { body: MemberNode[] }) => check(node.body),
 					TSTypeLiteral: (node: { members: MemberNode[] }) => check(node.members),
 					TSEnumBody: (node: { members: MemberNode[] }) => check(node.members),
@@ -53,16 +54,28 @@ function reportTwins(context: RuleContext, members: MemberNode[]) {
 		const name = memberName(member);
 		return name === undefined ? [] : [{ member, name }];
 	});
-	for (const group of caseTwins(named.map((entry) => entry.name))) {
-		const [first, ...others] = group;
+	const firstMemberBySpelling = new Map<string, MemberNode>();
+	for (const { member, name } of named) {
+		if (!firstMemberBySpelling.has(name)) {
+			firstMemberBySpelling.set(name, member);
+		}
+	}
+	for (const [first, ...others] of caseTwins(named.map((entry) => entry.name))) {
 		for (const spelling of others) {
-			const twin = named.find((entry) => entry.name === spelling);
 			context.report({
-				node: twin!.member,
+				node: firstMemberBySpelling.get(spelling),
 				message: `\`${spelling}\` differs from \`${first}\` only in case or separators. Name each for what tells it apart.`,
 			});
 		}
 	}
+}
+
+/** `constructor(private readonly mails: Mails)` declares a member of the class too. */
+function parameterProperties(body: MemberNode[]): MemberNode[] {
+	const constructor = body.find((member) => member.kind === "constructor");
+	return (constructor?.value?.params ?? []).filter(
+		(parameter) => parameter.type === "TSParameterProperty",
+	);
 }
 
 /** The member's own name, or undefined for a computed key, a spread or a signature. */
@@ -70,7 +83,7 @@ function memberName(member: MemberNode): string | undefined {
 	if (member.computed) {
 		return undefined;
 	}
-	const key = member.type === "TSEnumMember" ? member.id : member.key;
+	const key = keyOf(member);
 	if (key?.type === "Identifier" || key?.type === "PrivateIdentifier") {
 		return key.name;
 	}
@@ -80,6 +93,19 @@ function memberName(member: MemberNode): string | undefined {
 	return undefined;
 }
 
+function keyOf(member: MemberNode): KeyNode | undefined {
+	if (member.type === "TSEnumMember") {
+		return member.id;
+	}
+	if (member.type === "TSParameterProperty") {
+		// `private mails = []` wraps the name in an AssignmentPattern.
+		return member.parameter?.type === "AssignmentPattern"
+			? member.parameter.left
+			: member.parameter;
+	}
+	return member.key;
+}
+
 type RuleContext = { report(problem: { node: unknown; message: string }): void };
 
 type MemberNode = {
@@ -87,6 +113,9 @@ type MemberNode = {
 	computed?: boolean;
 	key?: KeyNode;
 	id?: KeyNode;
+	kind?: string;
+	value?: { params?: MemberNode[] };
+	parameter?: KeyNode & { left?: KeyNode };
 };
 
 type KeyNode = { type: string; name?: string; value?: unknown };
