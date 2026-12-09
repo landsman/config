@@ -644,6 +644,11 @@ claude: ## register the user-scope MCP servers, then set the machine-local value
 	@echo "open a new shell, then: claude mcp list | grep -E 'azure-devops|forgejo'"
 
 .PHONY: claude-sandbox claude-sandbox-test
+docker-loopback: ## make 127.0.0.1 the Docker daemon's default for a published port (Linux asks for root)
+	@# Under the docker-ports rule, not instead of it: a compose file still says
+	@# 127.0.0.1: itself, because it also runs on machines without this.
+	@./bin/docker/loopback.sh
+
 claude-sandbox: ## run a Claude Code scenario in a container: SCENARIO=<dir> [MODE=p|tty|both] (needs Docker)
 	@# What a hook, rule or setting really does to a session, without touching
 	@# this machine's $$HOME or a real API. See bin/claude-sandbox/README.md.
