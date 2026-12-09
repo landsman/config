@@ -30,8 +30,8 @@ const answer = (): ForgejoAnswer => ({
 			...comment(6, "carol", "draft"),
 			state: "PENDING",
 			dismissed: false,
-			comments_count: 0,
-			comments: [],
+			comments_count: 1,
+			comments: [{ ...inline(8, "carol", "c.ts", 3), resolver: null }],
 		},
 		{
 			...comment(7, "dan", "old"),

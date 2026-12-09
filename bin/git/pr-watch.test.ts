@@ -106,7 +106,7 @@ describe("expected use", () => {
 		});
 	});
 
-	test("a pulls URL on any other host is Forgejo or Gitea", () => {
+	test("a pulls URL on any other host is Forgejo", () => {
 		expect(parseUrl("https://git.example.org/o/r/pulls/3/files").forge).toBe(Forge.Forgejo);
 		expect(parseUrl("https://codeberg.org/o/r/pulls/3").forge).toBe(Forge.Forgejo);
 	});
@@ -303,6 +303,7 @@ describe("bad input", () => {
 		expect(retryable(new Error("fetch failed"), 1)).toBe(true);
 		expect(retryable({ status: 502 }, 9)).toBe(true);
 		expect(retryable({ status: 401 }, 1)).toBe(false);
+		expect(retryable({ status: 404 }, 1)).toBe(false);
 		expect(retryable({ status: 502 }, 10)).toBe(false);
 	});
 

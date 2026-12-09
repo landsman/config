@@ -268,7 +268,7 @@ with a read-only token per host instead. Set up by hand, once per machine:
    prints the PR. A 404 naming the file means no token there; one saying the
    token lacks read access means a missing scope.
 
-Another Forgejo or Gitea host takes a file of its own, named after the host; a
+Another Forgejo host takes a file of its own, named after the host; a
 token is only ever sent to the host it is named for. Revoking it in Forgejo cuts
 the watcher off without touching the MCP sign-in.
 

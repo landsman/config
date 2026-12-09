@@ -11,7 +11,7 @@
 // and its exit wakes it with a prompt saying what to fix. No change, no wake,
 // no tokens.
 //
-// GitHub and Forgejo (or Gitea), one module each under pr-watch/ that turns the
+// GitHub and Forgejo, one module each under pr-watch/ that turns the
 // forge's answers into a Snapshot. Another forge is one more module, and a case
 // in forgeOf().
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -67,12 +67,13 @@ export function parseUrl(url = ""): PullRequest {
 	};
 }
 
-/** The host decides GitHub; on any other host, the path's `pulls` (Forgejo and
- *  Gitea) or `merge_requests` (GitLab) does. */
+/** The host decides GitHub; on any other host, the path's `pulls` (Forgejo)
+ *  or `merge_requests` (GitLab) does. Gitea also has `pulls`, but its runs and
+ *  jobs name their fields differently, so a Gitea pull request is not supported. */
 function forgeOf(host: string, kind: string): Forge {
 	if (host === "github.com") return Forge.GitHub;
 	if (kind === "pulls") return Forge.Forgejo;
-	throw new Error(`${host} is not supported yet, only GitHub, Forgejo and Gitea`);
+	throw new Error(`${host} is not supported yet, only GitHub and Forgejo`);
 }
 
 function fetchSnapshot(pullRequest: PullRequest): Promise<Snapshot> {
@@ -322,9 +323,9 @@ if (import.meta.main) {
 const failuresBeforeGivingUp = 10;
 
 /** A network blip, a 502 or a rate limit is waited out, since waking the agent
- *  for it costs tokens it cannot act on. A token that stopped working is not,
- *  and neither is an outage that outlasts ten polls. */
+ *  for it costs tokens it cannot act on. A missing or rejected token (401, 403, 404) is
+ *  not, and neither is an outage that outlasts ten polls. */
 export function retryable(error: unknown, failuresInRow: number): boolean {
 	const status = (error as { status?: number } | undefined)?.status;
-	return status !== 401 && failuresInRow < failuresBeforeGivingUp;
+	return ![401, 403, 404].includes(status ?? 0) && failuresInRow < failuresBeforeGivingUp;
 }

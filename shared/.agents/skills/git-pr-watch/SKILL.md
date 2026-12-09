@@ -34,7 +34,7 @@ Never merge.
 
 - **GitHub**: through Octokit with the token `gh auth login` keeps (`GH_TOKEN`
   wins).
-- **Forgejo and Gitea**, any host whose URL has `/pulls/`: their REST API, with
+- **Forgejo**, any host whose URL has `/pulls/`: its REST API, with
   a read-only token per host in `~/.config/pr-watch/<host>.token`, or none for a
   public repo. Not through the forgejo MCP: a background script cannot use it,
   and an agent polling it is the cost this avoids. A 404 that names the token

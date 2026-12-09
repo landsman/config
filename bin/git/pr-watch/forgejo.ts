@@ -1,4 +1,4 @@
-// A Forgejo (or Gitea) pull request as a Snapshot, through the REST API with a
+// A Forgejo pull request as a Snapshot, through the REST API with a
 // read-only token of its own per host, in ~/.config/pr-watch/<host>.token.
 //
 // Not through the forgejo MCP server: its tools are the agent's, and an agent
@@ -88,7 +88,7 @@ export function fromForgejo(answer: ForgejoAnswer): Snapshot {
 		comment("review", review, review.state.toLowerCase().replaceAll("_", " ")),
 	);
 	const threads = answer.reviews
-		.filter((review) => !review.dismissed)
+		.filter((review) => !review.dismissed && review.state !== "PENDING")
 		.flatMap((review) => review.comments)
 		.filter((node) => !node.resolver)
 		.map((node) =>
@@ -197,13 +197,17 @@ function forgejo(pullRequest: PullRequest) {
 		json,
 		text: async (path: string, headers: Record<string, string>) =>
 			(await request(path, headers)).text(),
-		/** Every page of a list, 50 at a time: a long PR's newest comments are on the last page. */
+		/** Every page of a list: a long PR's newest comments are on the last page. */
 		pages: async <T>(path: string): Promise<T[]> => {
 			const all: T[] = [];
 			for (let page = 1; ; page++) {
-				const items = await json<T[]>(`${path}?limit=${pageSize}&page=${page}`);
+				const response = await request(`${path}?limit=${pageSize}&page=${page}`);
+				const items = (await response.json()) as T[];
 				all.push(...items);
-				if (items.length < pageSize) return all;
+				// The total, not a short page: a server with a lower MAX_RESPONSE_ITEMS sends short pages.
+				const total = response.headers.get("X-Total-Count");
+				const done = total ? all.length >= Number(total) : items.length < pageSize;
+				if (done || items.length === 0) return all;
 			}
 		},
 	};

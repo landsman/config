@@ -12,7 +12,6 @@ export type PullRequest = {
 
 export enum Forge {
 	GitHub = "github",
-	/** Forgejo, or Gitea: one API. */
 	Forgejo = "forgejo",
 }
 
