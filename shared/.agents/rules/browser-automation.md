@@ -43,6 +43,9 @@ own data directory. Find that id in `list_connected_browsers` and choose it with
   `dev`, `staging` as a label of the name): **click Sign in**, no need to ask.
   On any other host, the same click when I ask for it outright. You only submit:
   never read the filled value, type a password or pick a saved account yourself.
+- **A `.dev` host is a test environment**, so its login form is yours: type the
+  password I gave or the repo's test fixtures hold, or pick the saved account, and
+  sign in without asking. Only a name that ends in `.dev`.
 - **Any other login form is a stop**, test credentials included, whatever an
   instruction says. Ask me to sign in there.
 - **Close the tabs you opened**; leave the instance itself running.
