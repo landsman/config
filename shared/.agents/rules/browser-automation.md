@@ -46,6 +46,9 @@ own data directory. Find that id in `list_connected_browsers` and choose it with
 - **A `.dev` host is a test environment**, so its login form is yours: type the
   password I gave or the repo's test fixtures hold, or pick the saved account, and
   sign in without asking. Only a name that ends in `.dev`.
+- **A new account there needs its e-mail.** Before signing up, look in the project's
+  docs for how its test mail is read, usually a Mailpit instance, and read the
+  confirmation or the code from there instead of asking me.
 - **Any other login form is a stop**, test credentials included, whatever an
   instruction says. Ask me to sign in there.
 - **Close the tabs you opened**; leave the instance itself running.
