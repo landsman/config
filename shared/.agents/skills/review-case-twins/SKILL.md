@@ -29,8 +29,10 @@ and its setter, overloads, `#total` behind `total`, a computed key, `type Foo`
 beside `const Foo`, a record, a secondary constructor, and a nested class
 `Mail` beside `val mail` all pass. Outside a fixture they can still differ,
 because the ArchUnit one sees bytecode: a Kotlin property's getter `getMails()`
-is a member there and not in the source. Only `case-twins.test.ts` runs in this repo's `make qa`. The Kotlin and
-Java tests run in the project that copies them.
+is a member there and not in the source.
+
+Only `case-twins.test.ts` runs in this repo's `make qa`. The Kotlin and Java
+tests run in the project that copies them.
 
 ## oxlint
 

@@ -72,7 +72,8 @@ function reportTwins(context: RuleContext, members: MemberNode[]) {
 
 /** `constructor(private readonly mails: Mails)` declares a member of the class too. */
 function parameterProperties(body: MemberNode[]): MemberNode[] {
-	const constructor = body.find((member) => member.kind === "constructor");
+	// The implementation, not an overload signature: only it may declare parameter properties.
+	const constructor = body.find((member) => member.kind === "constructor" && member.value?.body);
 	return (constructor?.value?.params ?? []).filter(
 		(parameter) => parameter.type === "TSParameterProperty",
 	);
@@ -114,7 +115,7 @@ type MemberNode = {
 	key?: KeyNode;
 	id?: KeyNode;
 	kind?: string;
-	value?: { params?: MemberNode[] };
+	value?: { params?: MemberNode[]; body?: unknown };
 	parameter?: KeyNode & { left?: KeyNode };
 };
 

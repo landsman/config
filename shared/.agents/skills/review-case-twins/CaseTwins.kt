@@ -14,7 +14,6 @@ import io.gitlab.arturbosch.detekt.api.RuleSet
 import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 import io.gitlab.arturbosch.detekt.api.Severity
 import org.jetbrains.kotlin.psi.KtClass
-import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtEnumEntry
@@ -29,9 +28,10 @@ class CaseTwins(config: Config) : Rule(config) {
         Debt.FIVE_MINS,
     )
 
-    override fun visitClassBody(classBody: KtClassBody) {
-        super.visitClassBody(classBody)
-        val owner = classBody.parent as? KtClassOrObject ?: return
+    // Per class rather than per body: a data class usually has no `{ }`, and its
+    // constructor's `val`s are members all the same.
+    override fun visitClassOrObject(owner: KtClassOrObject) {
+        super.visitClassOrObject(owner)
         // A companion's members are checked with its class: `const val MAILS` in the
         // companion beside `fun mails()` in the class is a twin to every caller.
         if (owner is KtObjectDeclaration && owner.isCompanion()) {
