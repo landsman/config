@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Make 127.0.0.1 the Docker daemon's default address for a published port, so
 # "8080:80" in a compose file no longer opens the port to the whole network.
-# A safety net under the docker-ports rule, which still writes 127.0.0.1: in
+# A safety net under the docker-compose rule, which still writes 127.0.0.1: in
 # every compose file: those repos also run on machines without this.
 #
 #   loopback.sh               set it in this machine's daemon.json

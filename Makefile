@@ -645,7 +645,7 @@ claude: ## register the user-scope MCP servers, then set the machine-local value
 
 .PHONY: claude-sandbox claude-sandbox-test
 docker-loopback: ## make 127.0.0.1 the Docker daemon's default for a published port (Linux asks for root)
-	@# Under the docker-ports rule, not instead of it: a compose file still says
+	@# Under the docker-compose rule, not instead of it: a compose file still says
 	@# 127.0.0.1: itself, because it also runs on machines without this.
 	@./bin/docker/loopback.sh
 

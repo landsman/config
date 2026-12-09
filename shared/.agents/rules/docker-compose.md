@@ -6,7 +6,11 @@ paths:
   - "**/docker-compose*.yaml"
 ---
 
-# Docker ports on 127.0.0.1
+# Docker Compose files
+
+What a `compose.yml` of mine does by default, one section per concern.
+
+## Ports on 127.0.0.1
 
 **Every published port names the loopback address: `"127.0.0.1:8080:80"`,
 never `"8080:80"`.** Without a host address Docker publishes on every interface,
