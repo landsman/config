@@ -43,6 +43,7 @@ skills-index-test` fails when a skill has no row.
 | Skill | For |
 |-------|-----|
 | [doubt-review](review-doubt/SKILL.md) | a cold subagent tries to disprove a claim before anything rests on it |
+| [case-twins](review-case-twins/SKILL.md) | the CI lint against names that differ only in case or separators: oxlint, ESLint, detekt, ArchUnit |
 
 ## Operations
 
