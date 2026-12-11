@@ -3,7 +3,7 @@
   "description": "The packages the Bun scripts under bin/ import, and the Bun types for `bun check` (make lint) over them.",
   "devDependencies": {
     "@types/bun": "1.4.5",
-    "oxfmt": "0.80.0"
+    "oxfmt": "0.81.0"
   },
   "dependencies": {
     "octokit": "^5.0.7",
