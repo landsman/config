@@ -14,11 +14,13 @@
 #   forks   A first contribution waits for approval before any workflow runs.
 #   token   GITHUB_TOKEN is read-only unless a workflow asks for more, and it
 #           cannot approve a pull request.
-#   pulls   Only collaborators open pull requests, except in the repos listed
-#           in OPEN_TO_ALL, where an outside contribution makes sense.
+#   pulls   Only collaborators open pull requests.
 #   rules   The default branch takes changes through a pull request and cannot
 #           be force-pushed or deleted; a pushed v* tag cannot move or go.
 #           Public repos only, rulesets on a private one need a paid plan.
+#
+# exceptions.txt beside this script names the repos that `token` and `pulls`
+# treat differently.
 #
 # `environment` limits an environment to one branch or tag pattern, so a
 # workflow pushed on any other ref cannot read its secrets. It is not a step of
@@ -31,19 +33,13 @@
 # gh login with admin on the repositories.
 set -euo pipefail
 
-OPEN_TO_ALL="landsman/fio-api-java landsman/creditas-api-java landsman/moneta-api-java
-landsman/ares-api-java landsman/bank-java landsman/eet-client landsman/typeid-hibernate
-landsman/adminer-desktop"
-# Publishes packages without a permissions block of its own; drop it from the
-# list once maven-publish.yml says `packages: write`.
-KEEP_WRITE_TOKEN="landsman/typeid-hibernate"
+EXCEPTIONS="$(dirname "$0")/exceptions.txt"
 
 usage() { sed -n '5,7p' "$0" >&2; exit 2; }
 
-listed() { # listed <repo> <list>
-  local r
-  for r in $2; do [ "$r" = "$1" ] && return 0; done
-  return 1
+excepted() { # excepted <repo> <exception>
+  awk -v repo="$1" -v want="$2" \
+    '$1 == repo { for (i = 2; i <= NF; i++) if ($i == want) found = 1 } END { exit !found }' "$EXCEPTIONS"
 }
 
 dry=
@@ -102,7 +98,7 @@ step_forks() {
 }
 
 step_token() {
-  if listed "$1" "$KEEP_WRITE_TOKEN"; then
+  if excepted "$1" write-token; then
     echo "kept the write token on $1"
     return
   fi
@@ -112,7 +108,7 @@ step_token() {
 
 step_pulls() {
   local policy=collaborators_only
-  if listed "$1" "$OPEN_TO_ALL"; then policy=all; fi
+  if excepted "$1" open-pulls; then policy=all; fi
   write "set pull request creation to $policy on $1" -X PATCH "repos/$1" -f "pull_request_creation_policy=$policy"
 }
 
