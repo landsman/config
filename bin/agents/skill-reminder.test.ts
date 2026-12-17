@@ -81,73 +81,85 @@ describe("a pasted link", () => {
 		"remote",
 		"add",
 		"origin",
-		"git@github.com:acme/app.git",
+		"git@github-work:Acme/app.git",
 	]);
 
-	const sameRepository = "https://github.com/acme/app/pull/12";
-	const otherRepository = "https://github.com/acme/other/pull/12";
-
-	async function linkReminder(prompt: string, transcriptEntries: object[] = []) {
-		const transcript = join(home, `link-${Math.random()}.jsonl`);
-		writeFileSync(transcript, transcriptEntries.map((entry) => JSON.stringify(entry)).join("\n"));
-		const answer = await runHook(
-			hook,
-			{ prompt, transcript_path: transcript, cwd: repository },
-			{ HOME: home, CLAUDE_PROJECT_DIR: undefined },
-		);
-		return answer?.hookSpecificOutput.additionalContext as string | undefined;
+	async function hookAnswer(prompt: string, cwd = repository) {
+		return runHook(hook, { prompt, cwd }, { HOME: home, CLAUDE_PROJECT_DIR: undefined });
 	}
-	const userPrompt = (text: string) => ({ type: "user", message: { content: text } });
-	const assistantSays = (text: string) => ({
-		type: "assistant",
-		message: { content: [{ type: "text", text }] },
-	});
+	const reminder = async (prompt: string, cwd?: string): Promise<string | undefined> =>
+		(await hookAnswer(prompt, cwd))?.hookSpecificOutput.additionalContext;
 
 	describe("expected use", () => {
-		test("another repository is a mismatch even in a fresh session", async () =>
-			expect(await linkReminder(`rebase ${otherRepository}`)).toContain("different repository"));
-		test("this repository, a fresh session: silent", async () =>
-			expect(await linkReminder(`rebase ${sameRepository}`, [userPrompt("x")])).toBeUndefined());
-		test("this repository, a session that did other work: asks", async () => {
-			const reminder = await linkReminder(`rebase ${sameRepository}`, [
-				userPrompt("fix the header"),
-				assistantSays("done"),
-				userPrompt(`rebase ${sameRepository}`),
-			]);
-			expect(reminder).toContain("has not dealt with before");
-		});
-		test("a link the session already wrote is silent", async () =>
-			expect(
-				await linkReminder(`rebase ${sameRepository}`, [
-					userPrompt("fix the header"),
-					assistantSays(`opened ${sameRepository}`),
-					userPrompt(`rebase ${sameRepository}`),
-				]),
-			).toBeUndefined());
-		test("a GitLab merge request in a nested group", async () =>
-			expect(await linkReminder("see https://gitlab.com/g/sub/x/-/merge_requests/3")).toContain(
-				"different repository",
+		test("another repository is called a different repository", async () =>
+			expect(await reminder("rebase https://github.com/acme/other/pull/12")).toContain(
+				"a different repository",
 			));
+		test("this repository is named as such, whatever the remote's form or case", async () =>
+			expect(await reminder("rebase https://github.com/acme/app/pull/12")).toContain(
+				"in this repository",
+			));
+		test("a sibling whose name starts like this one is another repository", async () =>
+			expect(await reminder("rebase https://github.com/acme/app-api/pull/12")).toContain(
+				"a different repository",
+			));
+		test("a repository whose owner ends like this one's is another repository", async () =>
+			expect(await reminder("rebase https://github.com/cme/app/pull/12")).toContain(
+				"a different repository",
+			));
+		test("a GitLab merge request in a nested group", async () =>
+			expect(await reminder("see https://gitlab.com/g/sub/x/-/merge_requests/3")).toContain(
+				"a different repository",
+			));
+		test("an Azure DevOps pull request", async () =>
+			expect(await reminder("https://dev.azure.com/o/p/_git/r/pullrequest/9")).toContain(
+				"a different repository",
+			));
+		test("a mismatch also reaches the user, a match does not", async () => {
+			const other = await hookAnswer("https://github.com/acme/other/pull/12");
+			const own = await hookAnswer("https://github.com/acme/app/pull/12");
+			expect([other.systemMessage, own.systemMessage]).toEqual([
+				expect.stringContaining("acme/other"),
+				undefined,
+			]);
+		});
+		test("the reminder comes before the keyword reminders, and pr-review is held back", async () => {
+			skill(join(home, ".claude/skills/review"), "name: pr-review\ntrigger-keywords: review*");
+			skill(join(home, ".claude/skills/forgejoish"), "name: forgejo2\ntrigger-keywords: komentar*");
+			const text = await reminder("odpovez na komentare https://github.com/acme/other/pull/12");
+			expect(text?.startsWith("The prompt links")).toBe(true);
+			expect(text).toContain("forgejo2");
+			expect(await reminder("review https://github.com/acme/other/pull/12")).not.toContain(
+				"pr-review",
+			);
+			expect(await reminder("review this")).toContain("pr-review");
+		});
 	});
 
 	describe("bad input", () => {
 		test("a bare number has no repository to compare", async () =>
-			expect(await linkReminder("fix the comments on #12")).toBeUndefined());
+			expect(await reminder("fix the comments on #12")).toBeUndefined());
 		test("a link inside a code block is left alone", async () =>
-			expect(await linkReminder(`log:\n\`\`\`\n${otherRepository}\n\`\`\``)).toBeUndefined());
-		test("a link to some other site is left alone", async () =>
-			expect(await linkReminder("https://example.com/a/b/issues/4")).toBeUndefined());
+			expect(
+				await reminder("log:\n```\nhttps://github.com/acme/other/pull/12\n```"),
+			).toBeUndefined());
+		test("a link handed over by a slash command is left alone", async () =>
+			expect(await reminder("/pr-watch https://github.com/acme/other/pull/12")).toBeUndefined());
+		test("a page that is no forge's PR or issue is left alone", async () =>
+			expect(await reminder("https://example.com/blog/post")).toBeUndefined());
 		test("the same link twice is one reminder", async () => {
-			const reminder = await linkReminder(`${otherRepository} and ${otherRepository}`);
-			expect(reminder?.match(/different repository/g)).toHaveLength(1);
-		});
-		test("a folder that is not a repository still reports a mismatch", async () => {
-			const answer = await runHook(
-				hook,
-				{ prompt: otherRepository, cwd: home },
-				{ HOME: home, CLAUDE_PROJECT_DIR: undefined },
+			const text = await reminder(
+				"https://github.com/acme/other/pull/12 and https://github.com/acme/other/pull/12",
 			);
-			expect(answer?.hookSpecificOutput.additionalContext).toContain("different repository");
+			expect(text?.match(/The prompt links/g)).toHaveLength(1);
 		});
+		test("a folder that is not a repository still gets a reminder", async () =>
+			expect(await reminder("https://github.com/acme/other/pull/12", home)).toContain(
+				"a different repository",
+			));
+		test("a link followed by a full stop or a parenthesis", async () =>
+			expect(await reminder("(https://github.com/acme/other/pull/12).")).toContain(
+				"a different repository",
+			));
 	});
 });
