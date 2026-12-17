@@ -1,7 +1,7 @@
 // What skill-reminder.ts would get wrong silently: a keyword missed for its
 // inflection or its diacritics, a skill reminded of inside an unrelated word, or
 // one reminded of again after it was loaded. A throwaway HOME with its own skills.
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -68,3 +68,86 @@ test("a skill loaded this session is not repeated", async () => {
 
 test("the project's own skills count", async () =>
 	expect(await reminded("deploy it", { project: join(home, "project") })).toEqual(["local"]));
+
+// A link to a PR, an issue or a CI run that may belong to another session.
+describe("a pasted link", () => {
+	const repository = join(home, "work/app");
+	mkdirSync(repository, { recursive: true });
+	Bun.spawnSync(["git", "-C", repository, "init", "-q"]);
+	Bun.spawnSync([
+		"git",
+		"-C",
+		repository,
+		"remote",
+		"add",
+		"origin",
+		"git@github.com:acme/app.git",
+	]);
+
+	const sameRepository = "https://github.com/acme/app/pull/12";
+	const otherRepository = "https://github.com/acme/other/pull/12";
+
+	async function linkReminder(prompt: string, transcriptEntries: object[] = []) {
+		const transcript = join(home, `link-${Math.random()}.jsonl`);
+		writeFileSync(transcript, transcriptEntries.map((entry) => JSON.stringify(entry)).join("\n"));
+		const answer = await runHook(
+			hook,
+			{ prompt, transcript_path: transcript, cwd: repository },
+			{ HOME: home, CLAUDE_PROJECT_DIR: undefined },
+		);
+		return answer?.hookSpecificOutput.additionalContext as string | undefined;
+	}
+	const userPrompt = (text: string) => ({ type: "user", message: { content: text } });
+	const assistantSays = (text: string) => ({
+		type: "assistant",
+		message: { content: [{ type: "text", text }] },
+	});
+
+	describe("expected use", () => {
+		test("another repository is a mismatch even in a fresh session", async () =>
+			expect(await linkReminder(`rebase ${otherRepository}`)).toContain("different repository"));
+		test("this repository, a fresh session: silent", async () =>
+			expect(await linkReminder(`rebase ${sameRepository}`, [userPrompt("x")])).toBeUndefined());
+		test("this repository, a session that did other work: asks", async () => {
+			const reminder = await linkReminder(`rebase ${sameRepository}`, [
+				userPrompt("fix the header"),
+				assistantSays("done"),
+				userPrompt(`rebase ${sameRepository}`),
+			]);
+			expect(reminder).toContain("has not dealt with before");
+		});
+		test("a link the session already wrote is silent", async () =>
+			expect(
+				await linkReminder(`rebase ${sameRepository}`, [
+					userPrompt("fix the header"),
+					assistantSays(`opened ${sameRepository}`),
+					userPrompt(`rebase ${sameRepository}`),
+				]),
+			).toBeUndefined());
+		test("a GitLab merge request in a nested group", async () =>
+			expect(await linkReminder("see https://gitlab.com/g/sub/x/-/merge_requests/3")).toContain(
+				"different repository",
+			));
+	});
+
+	describe("bad input", () => {
+		test("a bare number has no repository to compare", async () =>
+			expect(await linkReminder("fix the comments on #12")).toBeUndefined());
+		test("a link inside a code block is left alone", async () =>
+			expect(await linkReminder(`log:\n\`\`\`\n${otherRepository}\n\`\`\``)).toBeUndefined());
+		test("a link to some other site is left alone", async () =>
+			expect(await linkReminder("https://example.com/a/b/issues/4")).toBeUndefined());
+		test("the same link twice is one reminder", async () => {
+			const reminder = await linkReminder(`${otherRepository} and ${otherRepository}`);
+			expect(reminder?.match(/different repository/g)).toHaveLength(1);
+		});
+		test("a folder that is not a repository still reports a mismatch", async () => {
+			const answer = await runHook(
+				hook,
+				{ prompt: otherRepository, cwd: home },
+				{ HOME: home, CLAUDE_PROJECT_DIR: undefined },
+			);
+			expect(answer?.hookSpecificOutput.additionalContext).toContain("different repository");
+		});
+	});
+});
