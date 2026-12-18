@@ -9,10 +9,11 @@
 # re-add the guards and the `trusted:` options afterwards:
 #   brew bundle dump --force --no-vscode
 
-# hashicorp's is unguarded because terraform below is wanted on both; the other
+# hashicorp's and azure's are unguarded because terraform and kubelogin below are wanted on both; the other
 # three serve `if OS.mac?` entries only, and a tap cloned onto a box that will
 # never install from it is also a tap whose trust is never recorded — which
 # brew reports on every command until it is untapped.
+tap "azure/kubelogin"
 tap "hashicorp/tap"
 tap "lzt1008/powerflow" if OS.mac?
 tap "microsoft/sysinternalstap" if OS.mac?
@@ -68,6 +69,10 @@ brew "k9s"
 brew "kubectx"
 # Kubernetes command-line interface
 brew "kubernetes-cli"
+# Microsoft's kubectl login for AKS clusters with Entra ID (`az aks get-credentials`
+# writes a kubeconfig that calls it). Not homebrew-core's `kubelogin`, which is
+# int128's OIDC plugin of the same name and cannot sign in to AKS.
+brew "azure/kubelogin/kubelogin", trusted: true
 # Lazier way to manage everything docker
 brew "lazydocker"
 # TUI for logs from journalctl, file system, Docker, Podman and Kubernetes pods
