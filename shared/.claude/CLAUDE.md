@@ -4,7 +4,7 @@ A rule there loads unconditionally unless it declares `paths:` frontmatter,
 which scopes it to the files it is about. A rule earns that scoping only when
 its trigger is a file path *and* breaking it shows up in a diff — GitHub Actions,
 Forgejo Actions, Makefiles, shell scripts, writing for agents, the order inside
-a source file, TypeScript imports, ts-pattern, SVG icons, SQL files, case twins and Docker Compose files are the twelve so far. The rest override a
+a source file, TypeScript imports, ts-pattern, SVG icons, SQL files, case twins, Docker Compose files and the UI thread are the thirteen so far. The rest override a
 default I would otherwise fall back to, so they have to be in context before
 the mistake, not after.
 
@@ -31,6 +31,7 @@ the mistake, not after.
 | [Writing for agents](rules/writing-for-agents.md) | writing a rule, a skill or a reference an agent loads: a short list, details opened one at a time — scoped; read it before creating one |
 | [Shell in a config file](rules/shell-in-config.md) | shell goes inside a YAML or a Makefile |
 | [Shell scripts](rules/shell-scripts.md) | writing a `.sh` file or its `.test.sh`, and the target that runs them — scoped; read it before creating one |
+| [The UI thread does no I/O](rules/ui-thread.md) | writing a `.kt` or `.swift` file: a database, disk or network call never runs on the thread that draws, constructors and first reads included; scoped, read it before creating one |
 | [Order inside a source file](rules/source-file-order.md) | writing a `.ts`, `.tsx` or `.kt` file: the main thing first, details below, types beside their owner — scoped; read it before creating one |
 | [Imports in TypeScript](rules/ts-imports.md) | an import leaves its folder: a `#alias` from `package.json`, never `../` — scoped; read it before creating a `.ts` or `.tsx` file |
 | [Branching in TypeScript](rules/ts-pattern.md) | a branch on the shape of one value: a ts-pattern `match` ending in `.exhaustive()`, not a `switch` — scoped; read it before writing a `switch` in a `.ts` or `.tsx` file |
