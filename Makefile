@@ -451,12 +451,12 @@ rss: ## add an RSS feed to the OPML list (prompts; reads the title off the feed)
 	./bin/rss/add.sh shared/.config/feeds.opml "$$u" "$$t"
 
 .PHONY: newsletter
-newsletter: ## add a newsletter's page to the list of those I subscribed to (prompts)
-	@# Its own plain list, shared/.config/newsletters.txt, one URL a line: a
-	@# newsletter that comes by e-mail has no feed for the OPML file to point at.
-	@read -p "newsletter url: " u; [ -n "$$u" ] || { echo "nothing to add"; exit 0; }; \
-	grep -Fxq "$$u" shared/.config/newsletters.txt && { echo "already there"; exit 1; }; \
-	echo "$$u" >> shared/.config/newsletters.txt && echo "added: $$u"
+newsletter: ## add a newsletter I subscribed to, to the Markdown list (prompts)
+	@# Its own list, shared/.config/newsletters.md: a newsletter that comes by
+	@# e-mail has no feed for the OPML file to point at.
+	@read -p "newsletter url: " u; read -p "name: " t; [ -n "$$u" ] && [ -n "$$t" ] || { echo "nothing to add"; exit 0; }; \
+	grep -Fq "]($$u)" shared/.config/newsletters.md && { echo "already there"; exit 1; }; \
+	echo "- [$$t]($$u)" >> shared/.config/newsletters.md && echo "added: $$t"
 
 ##@ Dotfiles ($HOME) via GNU stow
 
