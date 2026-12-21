@@ -431,7 +431,7 @@ agent-docs: ## clone (or fast-forward) the upstream docs an agent should grep in
 	@# source.
 	@bin/agent-docs/clone.sh
 
-##@ RSS feeds
+##@ RSS feeds and newsletters
 #
 # One list, shared/.config/feeds.opml, stowed into $HOME like any other dotfile and
 # imported from there into whatever reader a machine has. OPML because that is
@@ -449,6 +449,14 @@ rss: ## add an RSS feed to the OPML list (prompts; reads the title off the feed)
 	@read -p "feed url: " u; [ -n "$$u" ] || { echo "nothing to add"; exit 0; }; \
 	read -p "title [read from the feed]: " t; \
 	./bin/rss/add.sh shared/.config/feeds.opml "$$u" "$$t"
+
+.PHONY: newsletter
+newsletter: ## add a newsletter I subscribed to, to the Markdown list (prompts)
+	@# Its own list, shared/.config/newsletters.md: a newsletter that comes by
+	@# e-mail has no feed for the OPML file to point at.
+	@read -p "newsletter url: " u; read -p "name: " t; [ -n "$$u" ] && [ -n "$$t" ] || { echo "nothing to add"; exit 0; }; \
+	grep -Fq "]($$u)" shared/.config/newsletters.md && { echo "already there"; exit 1; }; \
+	echo "- [$$t]($$u)" >> shared/.config/newsletters.md && echo "added: $$t"
 
 ##@ Dotfiles ($HOME) via GNU stow
 

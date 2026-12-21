@@ -1,0 +1,15 @@
+# Newsletters
+
+- [Android Developers Blog, product news](https://developer.android.com/blog/categories/product-news)
+- [JavaSpecialists](https://www.javaspecialists.eu)
+- [Kotlin Weekly](https://kotlinweekly.net/#latest)
+- [JVM Weekly](https://www.jvm-weekly.com)
+- [Architecture Weekly](https://www.architecture-weekly.com)
+- [Java Revisited](https://javarevisited.substack.com)
+- [PHPWeekly](https://www.phpweekly.com/)
+- [Sidebar](https://sidebar.io)
+- [Changelog News](https://changelog.com/news)
+- [React Status](https://react.statuscode.com)
+- [This Week In React](https://thisweekinreact.com)
+- [JavaScript Weekly](https://javascriptweekly.com)
+- [Bytes](https://bytes.dev)
