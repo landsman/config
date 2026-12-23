@@ -169,6 +169,15 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "mcp__(claude-in-chrome|chrome-devtools)__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/projects/landsman/config/bin/chrome/ai-e2e.sh\" focus save"
+          }
+        ]
+      },
+      {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           {
@@ -323,7 +332,27 @@
         ]
       }
     ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "mcp__(claude-in-chrome|chrome-devtools)__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/projects/landsman/config/bin/chrome/ai-e2e.sh\" focus restore"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
+      {
+        "matcher": "mcp__(claude-in-chrome|chrome-devtools)__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/projects/landsman/config/bin/chrome/ai-e2e.sh\" focus restore"
+          }
+        ]
+      },
       {
         "matcher": "Bash",
         "hooks": [

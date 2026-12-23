@@ -5,9 +5,19 @@
 #
 # usage: ai-e2e.sh start       start it, unless it is running
 #        ai-e2e.sh device-id   the Claude extension's bridge id inside it
+#        ai-e2e.sh focus save|restore   hooks around a browser tool call
 set -eu
 
 dir="$HOME/.chrome-ai-e2e"
+canary=com.google.Chrome.canary
+# The app I was in when a browser tool call started, one file per call, so
+# parallel calls and other sessions do not overwrite each other's.
+focus_dir="${TMPDIR:-/tmp}/ai-e2e-focus"
+
+frontmost() {
+	lsappinfo info -only bundleid "$(lsappinfo front)" 2>/dev/null |
+		sed -n 's/.*"\([^"]*\)"$/\1/p'
+}
 
 case "${1:-}" in
 start)
@@ -29,7 +39,8 @@ start)
 			read -r left top width height <<<"$geometry"
 			flags+=(--window-position="$left,$top" --window-size="$width,$height")
 		fi
-		open -na "Google Chrome Canary" --args "${flags[@]}"
+		# -g: start behind the app I am in.
+		open -gna "Google Chrome Canary" --args "${flags[@]}"
 	else
 		# Detached on purpose: the instance outlives the session that started it.
 		# ponytail: no window position on Linux - Wayland ignores it; read the
@@ -43,8 +54,38 @@ device-id)
 		LC_ALL=C grep -a -o 'bridgeDeviceId.\{0,12\}[0-9a-f-]\{36\}' |
 		LC_ALL=C grep -a -o '[0-9a-f-]\{36\}' | tail -1 || true
 	;;
+focus)
+	# A browser tool call can raise the instance (chrome-devtools new_page
+	# without background: true, seen; take_screenshot selecting a page), and
+	# nothing in Chrome turns that off. So a PreToolUse hook remembers the app
+	# in front and a PostToolUse (or PostToolUseFailure) hook gives it back.
+	# ponytail: macOS only; on Linux the window manager decides.
+	[ "$(uname)" = Darwin ] || exit 0
+	call=$(sed -n 's/.*"tool_use_id" *: *"\([A-Za-z0-9_-]*\)".*/\1/p' | head -1)
+	[ -n "$call" ] || exit 0
+	file="$focus_dir/$call"
+	case "${2:-}" in
+	save)
+		app=$(frontmost)
+		# In front already means I am watching it: leave the focus alone after.
+		[ -n "$app" ] && [ "$app" != "$canary" ] || exit 0
+		mkdir -p "$focus_dir" && echo "$app" >"$file"
+		;;
+	restore)
+		[ -s "$file" ] || exit 0
+		app=$(cat "$file")
+		rm -f "$file"
+		# Only an app still running: open -b would relaunch one I quit meanwhile.
+		if [ "$(frontmost)" = "$canary" ] && [ -n "$(lsappinfo find bundleid="$app")" ]; then
+			open -b "$app"
+		fi
+		;;
+	*) sed -n '6,8p' "$0" >&2; exit 2 ;;
+	esac
+	exit 0
+	;;
 *)
-	sed -n '6,7p' "$0" >&2
+	sed -n '6,8p' "$0" >&2
 	exit 2
 	;;
 esac

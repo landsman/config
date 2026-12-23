@@ -65,6 +65,24 @@ There used to be a third step, *Settings → On startup → Continue where you l
 so the step is gone. Verified by quitting the instance with a marked tab open and
 finding it restored after a relaunch.
 
+## Why the focus comes back on its own
+
+A browser tool call can bring the instance to the front, and Chrome has no
+setting against it. Watched on 2026-12-23 with `lsappinfo listen
++becameFrontmost`: chrome-devtools `new_page` did it (unless given
+`background: true`), and so did a `take_screenshot` that selected another page.
+Claude in Chrome's navigate, new tab and screenshot did not, at least with the
+window visible on its own display. So every browser tool call is wrapped in
+hooks, `ai-e2e.sh focus save` before and `focus restore` after, the latter also
+on `PostToolUseFailure`, since a failed call may have raised the window too.
+The app that was in front gets the focus back, if the instance took it. Each
+call keeps its own file, keyed by the hook's `tool_use_id`, so parallel calls
+and other sessions do not erase each other's, and an app quit in the meantime
+is not relaunched. When I was already looking at the instance, nothing moves. The
+start itself uses `open -g`, so a fresh instance opens behind me. The window
+still flashes to the front for the length of one call; only the extension could
+stop that.
+
 ## Smaller things that cost an hour each
 
 - **`set -- $L` does not word-split in zsh.** The whole geometry lands in `$1` and the
@@ -102,7 +120,10 @@ The server runs with `--no-usage-statistics`, which stops usage reports to Googl
 and `--no-performance-crux`, which stops it sending trace URLs to the CrUX API. The
 version is pinned, because the server sees everything in the browser.
 1.11.0 was checked on 2026-10-21 against a headless Canary 158: 32 tools, and a
-trace of example.com.
+trace of example.com. 1.17.0 on 2026-12-23: it starts with these flags and lists 38
+tools. It runs with `--background-new-pages` (1.14.0 and later), so every `new_page`
+opens behind the app I am in, whatever the call passes; `bringToFront` is only ever
+called by `select_page` when asked to.
 
 ## Not the profile in git
 
