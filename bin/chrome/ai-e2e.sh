@@ -10,8 +10,9 @@ set -eu
 
 dir="$HOME/.chrome-ai-e2e"
 canary=com.google.Chrome.canary
-# The app I was in when a browser tool call started.
-focus_file="${TMPDIR:-/tmp}/ai-e2e-focus"
+# The app I was in when a browser tool call started, one file per call, so
+# parallel calls and other sessions do not overwrite each other's.
+focus_dir="${TMPDIR:-/tmp}/ai-e2e-focus"
 
 frontmost() {
 	lsappinfo info -only bundleid "$(lsappinfo front)" 2>/dev/null |
@@ -54,20 +55,30 @@ device-id)
 		LC_ALL=C grep -a -o '[0-9a-f-]\{36\}' | tail -1 || true
 	;;
 focus)
-	# The extension raises the instance on navigate, a new tab or a screenshot,
-	# and nothing in Chrome turns that off, so a PreToolUse hook remembers the
-	# app in front and a PostToolUse hook gives it the focus back.
+	# A browser tool call can raise the instance (chrome-devtools new_page
+	# without background: true, seen; take_screenshot selecting a page), and
+	# nothing in Chrome turns that off. So a PreToolUse hook remembers the app
+	# in front and a PostToolUse (or PostToolUseFailure) hook gives it back.
 	# ponytail: macOS only; on Linux the window manager decides.
 	[ "$(uname)" = Darwin ] || exit 0
+	call=$(sed -n 's/.*"tool_use_id" *: *"\([A-Za-z0-9_-]*\)".*/\1/p' | head -1)
+	[ -n "$call" ] || exit 0
+	file="$focus_dir/$call"
 	case "${2:-}" in
 	save)
 		app=$(frontmost)
 		# In front already means I am watching it: leave the focus alone after.
-		if [ -z "$app" ] || [ "$app" = "$canary" ]; then rm -f "$focus_file"; else echo "$app" >"$focus_file"; fi
+		[ -n "$app" ] && [ "$app" != "$canary" ] || exit 0
+		mkdir -p "$focus_dir" && echo "$app" >"$file"
 		;;
 	restore)
-		[ -s "$focus_file" ] || exit 0
-		[ "$(frontmost)" = "$canary" ] && open -b "$(cat "$focus_file")"
+		[ -s "$file" ] || exit 0
+		app=$(cat "$file")
+		rm -f "$file"
+		# Only an app still running: open -b would relaunch one I quit meanwhile.
+		if [ "$(frontmost)" = "$canary" ] && [ -n "$(lsappinfo find bundleid="$app")" ]; then
+			open -b "$app"
+		fi
 		;;
 	*) sed -n '6,8p' "$0" >&2; exit 2 ;;
 	esac

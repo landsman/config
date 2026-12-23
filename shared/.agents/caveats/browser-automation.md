@@ -67,11 +67,18 @@ finding it restored after a relaunch.
 
 ## Why the focus comes back on its own
 
-The extension raises the instance's window on a navigate, a new tab or a
-screenshot, and neither Chrome nor the extension has a setting against it. So
-every browser tool call is wrapped in two hooks, `ai-e2e.sh focus save` before
-and `focus restore` after: the app that was in front gets the focus back, if the
-instance took it. When I was already looking at the instance, nothing moves. The
+A browser tool call can bring the instance to the front, and Chrome has no
+setting against it. Watched on 2026-12-23 with `lsappinfo listen
++becameFrontmost`: chrome-devtools `new_page` did it (unless given
+`background: true`), and so did a `take_screenshot` that selected another page.
+Claude in Chrome's navigate, new tab and screenshot did not, at least with the
+window visible on its own display. So every browser tool call is wrapped in
+hooks, `ai-e2e.sh focus save` before and `focus restore` after, the latter also
+on `PostToolUseFailure`, since a failed call may have raised the window too.
+The app that was in front gets the focus back, if the instance took it. Each
+call keeps its own file, keyed by the hook's `tool_use_id`, so parallel calls
+and other sessions do not erase each other's, and an app quit in the meantime
+is not relaunched. When I was already looking at the instance, nothing moves. The
 start itself uses `open -g`, so a fresh instance opens behind me. The window
 still flashes to the front for the length of one call; only the extension could
 stop that.
