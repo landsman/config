@@ -61,7 +61,7 @@
         "command": [
           "sh",
           "-c",
-          "exec npx -y chrome-devtools-mcp@1.11.0 --browser-url http://127.0.0.1:9222 --no-usage-statistics --no-performance-crux"
+          "exec npx -y chrome-devtools-mcp@1.17.0 --browser-url http://127.0.0.1:9222 --background-new-pages --no-usage-statistics --no-performance-crux"
         ]
       },
       "forgejo": {

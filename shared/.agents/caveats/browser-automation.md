@@ -120,7 +120,10 @@ The server runs with `--no-usage-statistics`, which stops usage reports to Googl
 and `--no-performance-crux`, which stops it sending trace URLs to the CrUX API. The
 version is pinned, because the server sees everything in the browser.
 1.11.0 was checked on 2026-10-21 against a headless Canary 158: 32 tools, and a
-trace of example.com.
+trace of example.com. 1.17.0 on 2026-12-23: it starts with these flags and lists 38
+tools. It runs with `--background-new-pages` (1.14.0 and later), so every `new_page`
+opens behind the app I am in, whatever the call passes; `bringToFront` is only ever
+called by `select_page` when asked to.
 
 ## Not the profile in git
 
