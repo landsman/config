@@ -65,6 +65,17 @@ There used to be a third step, *Settings → On startup → Continue where you l
 so the step is gone. Verified by quitting the instance with a marked tab open and
 finding it restored after a relaunch.
 
+## Why the focus comes back on its own
+
+The extension raises the instance's window on a navigate, a new tab or a
+screenshot, and neither Chrome nor the extension has a setting against it. So
+every browser tool call is wrapped in two hooks, `ai-e2e.sh focus save` before
+and `focus restore` after: the app that was in front gets the focus back, if the
+instance took it. When I was already looking at the instance, nothing moves. The
+start itself uses `open -g`, so a fresh instance opens behind me. The window
+still flashes to the front for the length of one call; only the extension could
+stop that.
+
 ## Smaller things that cost an hour each
 
 - **`set -- $L` does not word-split in zsh.** The whole geometry lands in `$1` and the
