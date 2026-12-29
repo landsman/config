@@ -98,14 +98,29 @@ narrowed, cut, or asked about — never smoothed over with a plausible number.
   `origin/main`. The slug is the address: lowercase, digits, dashes, unique
   across years.
 - Front matter per the README: `title`, `description` (one sentence for the
-  link preview), `lang: en`, `published` (today), `hidden: true`.
+  link preview), `lang: en`, `hidden: true`, `published` (today), in that
+  order.
 - Components only from `src/features/blog/components.tsx`, without importing
   them; images with real `alt` text.
 - `make qa` passes, then a pull request whose title and body went through
   `~/projects/landsman/config/bin/git/forbidden-names.sh -`. Check it at `/blog/<slug>` in the preview;
   I publish by deleting `hidden`.
 
-**Czech is on request**, as a translation of the English original, never instead
-of it. The blog has no translation routing yet — the brain's *Blog SEO* page
-has the design (`/cs/blog/<slug>`, hreflang) — so the first translation asks
-me before building it.
+## 7. A translation
+
+**Czech is on request**, as a translation of the English original, never
+instead of it. English is the `x-default` for search engines. The mechanism is
+the README's `translation` bullet; what to do:
+
+- A new file with its own slug, in its own language (`ahoj.mdx` for `hello.mdx`),
+  `lang: cs`, `hidden: true`.
+- `translation: <other slug>` in both files, in the same commit. The build
+  refuses a missing, same-language or one-sided pair.
+- Its own `published` (the day the translation comes out), `title`,
+  `description` and `imageAlt`; the same `image` file may be reused. Its own
+  `medium` only if it was reprinted there.
+- Translate, do not rewrite: same facts, same links, same structure, unless I
+  ask for more.
+- Check it at `/blog?qa=true` or `/cs/blog/<slug>`. A visible post never links a
+  hidden translation, so the pair goes public when I remove `hidden`, in a later
+  change.
