@@ -24,6 +24,11 @@ cat >"$tmp/bin/open" <<EOF
 #!/usr/bin/env bash
 echo "open \$*" >>"$tmp/calls"
 EOF
+cat >"$tmp/bin/osacompile" <<'EOF'
+#!/usr/bin/env bash
+mkdir -p "$2/Contents/Resources"
+EOF
+printf '#!/bin/sh\n' | tee "$tmp/bin/plutil" >"$tmp/bin/codesign"
 chmod +x "$tmp/bin/"*
 # HOME stays: jq may be a mise shim, which needs its config.
 ln -s "$(command -v jq)" "$tmp/bin/jq"
@@ -38,7 +43,7 @@ run() {
 	fi
 	: >"$tmp/calls"
 	code=0
-	env -u SEVERITY XDG_STATE_HOME="$tmp/state" PATH="$tmp/bin:/usr/bin:/bin" "$notify" >"$tmp/out" 2>&1 || code=$?
+	env -u SEVERITY XDG_STATE_HOME="$tmp/state" AUDIT_ICON="$tmp/icon" PATH="$tmp/bin:/usr/bin:/bin" "$notify" >"$tmp/out" 2>&1 || code=$?
 	calls=$(cat "$tmp/calls")
 }
 check() { # behaviour, exit code wanted, text wanted in the calls ('' = no calls)
@@ -93,4 +98,13 @@ check "a notification that did not go out fails the run" 1 ""
 rm "$tmp/mute"
 run "$(answer "$foo")"
 check "and is tried again next time" 0 "libfoo"
+
+# From here on Homebrew's icon exists, so the app that carries it gets built.
+touch "$tmp/icon"
+run "$(answer "$foo" "$bar")"
+check "the run that builds the app notifies through it" 0 "AUDIT_TEXT=libbar. No upgrade yet. $tmp/state/audit-notify/Homebrew audit.app"
+check "and plainly too, macOS drops the app's own until it is allowed" 0 "display notification"
+run "$(answer "$foo" "$bar" "$(finding libbaz CVE-0000-0004)")"
+check "later runs use the app" 0 "AUDIT_TEXT=libbaz."
+refute "and only the app" "display notification"
 exit "$failures"

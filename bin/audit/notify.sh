@@ -18,16 +18,48 @@ set -euo pipefail
 export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 here=$(cd "$(dirname "$0")" && pwd)
 state=${XDG_STATE_HOME:-$HOME/.local/state}/audit-notify
+app="$state/Homebrew audit.app"
+icon=${AUDIT_ICON:-/Applications/Homebrew.app/Contents/Resources/AppIcon.icns}
 work=$(mktemp -d "${TMPDIR:-/tmp}/audit-notify.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$state"
 touch "$state/seen"
 
-# The text arrives as arguments, never inside the AppleScript source.
-notify() { # title, text
+# An app with Homebrew's icon to notify from. Built here, not committed: the icon
+# is theirs, and it is one file of ours plus what macOS ships. Built once, as
+# macOS ties the permission to notify to this exact copy.
+build_app() {
+	[ -f "$icon" ] || return 1
+	local new="$work/Homebrew audit.app" plist
+	plist="$new/Contents/Info.plist"
+	osacompile -o "$new" "$here/notifier.applescript" &&
+		cp "$icon" "$new/Contents/Resources/applet.icns" &&
+		# Either of these would win over applet.icns.
+		rm -f "$new/Contents/Resources/Assets.car" &&
+		{ plutil -remove CFBundleIconName "$plist" >/dev/null 2>&1 || true; } &&
+		plutil -replace CFBundleIdentifier -string local.audit-notify "$plist" &&
+		plutil -replace LSUIElement -bool true "$plist" &&
+		codesign --force -s - "$new" &&
+		mv "$new" "$app"
+}
+
+# The text travels as arguments or environment, never inside AppleScript source.
+plain() { # title, text
 	osascript -e 'on run argv' \
 		-e 'display notification (item 2 of argv) with title (item 1 of argv)' \
 		-e 'end run' -- "$1" "$2" >/dev/null
+}
+
+# From the app when there is one, else from osascript, with its generic icon.
+# The run that builds the app does both: macOS asks whether the app may notify,
+# and drops what it sends until somebody says yes.
+notify() { # title, text
+	if [ ! -d "$app" ]; then
+		build_app || echo "no app with Homebrew's icon, notifying without it"
+		plain "$1" "$2" || return 1
+		[ -d "$app" ] || return 0
+	fi
+	open -g --env AUDIT_TITLE="$1" --env AUDIT_TEXT="$2" "$app" || plain "$1" "$2"
 }
 
 # check.sh's records as "formula <tab> id <tab> fix", one per vulnerability.

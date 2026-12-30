@@ -30,7 +30,9 @@ On macOS a stowed LaunchAgent, `local.audit-notify`, runs it daily at 10:00
 through `bin/audit/notify.sh`. A new vulnerability raises a notification, and one
 that `brew upgrade` can fix also opens Homebrew's own app in the background.
 What was already reported stays quiet; a check that could not run is reported
-once, until it works again. The full answer is in `~/Library/Logs/audit-notify.log`.
+once, until it works again. The notifications come from a small app the
+script builds with Homebrew's icon, and clicking one opens Homebrew: **allow
+"Homebrew audit" to notify when macOS asks**, the first time. The full answer is in `~/Library/Logs/audit-notify.log`.
 launchd loads it at the next login after `make stow`; to start it at once:
 
 ```bash
