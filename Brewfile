@@ -192,8 +192,6 @@ if OS.mac?
 	cask "chatgpt"
 	# Desktop client for Claude
 	cask "claude"
-	# GUI for Homebrew itself: browse, update and clean up what is installed
-	cask "cork"
 	# Database GUI for PostgreSQL, MySQL and friends
 	cask "dbeaver-community"
 	# Finds apps a planted dylib could hijack, from Objective-See
@@ -217,6 +215,8 @@ if OS.mac?
 	cask "google-chrome@canary"
 	# Spreadsheet editor
 	cask "gridcraft"
+	# Homebrew's official GUI: browse, update and clean up what is installed
+	cask "homebrew-app"
 	# Terminal emulator as alternative to Apple's Terminal app
 	cask "iterm2"
 	# Installs and updates the JetBrains IDEs. It owns their vmoptions files, so
