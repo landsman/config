@@ -6,6 +6,9 @@
 #                             read `brew vulns --json` on stdin, print its findings;
 #                             with `brew outdated --json=v2`, say whether brew can fix them
 #
+# With AUDIT_RECORDS=<file>, the findings also go there as brew_findings prints
+# them, so notify.sh can tell a finding from a check that failed: both exit 1.
+#
 # Exit 0: every source was checked and found nothing. Exit 1: a finding, a
 # source whose answer could not be read or that said it was incomplete, or no
 # source checked at all. Exit 2: usage — an unknown argument or a SEVERITY that
@@ -176,6 +179,7 @@ check_brew() {
   skipped=$(brew_skipped <<<"$json" | paste -sd ' ' - || true)
 
   if [ -n "$records" ]; then
+    [ -z "${AUDIT_RECORDS:-}" ] || printf '%s\n' "$records" >"$AUDIT_RECORDS" || return 1
     render_brew "$records"
     show_skipped "$skipped"
     echo "  ${bold}next${off}"

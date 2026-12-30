@@ -26,6 +26,17 @@ changed output format — or a machine where no source could be checked is a
 failure, never a pass. The script itself exits 1 for those and 2 for a usage
 error; through `make` both are make's own 2.
 
+On macOS a stowed LaunchAgent, `local.audit-notify`, runs it daily at 10:00
+through `bin/audit/notify.sh`. A new vulnerability raises a notification, and one
+that `brew upgrade` can fix also opens Homebrew's own app in the background.
+What was already reported stays quiet; a check that could not run is reported
+once, until it works again. The full answer is in `~/Library/Logs/audit-notify.log`.
+launchd loads it at the next login after `make stow`; to start it at once:
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.audit-notify.plist
+```
+
 Today the one source is Homebrew: `brew vulns` (Homebrew 7 and later) — trivy
 has no Homebrew support. What it covers and what it does not:
 
