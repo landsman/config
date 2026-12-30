@@ -7,7 +7,7 @@
 #                             with `brew outdated --json=v2`, say whether brew can fix them
 #
 # With AUDIT_RECORDS=<file>, the findings also go there as brew_findings prints
-# them, so notify.sh can tell a finding from a check that failed: both exit 1.
+# them, so brew-vulnerability-alert.sh can tell a finding from a check that failed: both exit 1.
 #
 # Exit 0: every source was checked and found nothing. Exit 1: a finding, a
 # source whose answer could not be read or that said it was incomplete, or no
