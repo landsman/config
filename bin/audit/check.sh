@@ -6,8 +6,10 @@
 #                             read `brew vulns --json` on stdin, print its findings;
 #                             with `brew outdated --json=v2`, say whether brew can fix them
 #
-# With AUDIT_RECORDS=<file>, the findings also go there as brew_findings prints
-# them, so brew-vulnerability-alert.sh can tell a finding from a check that failed: both exit 1.
+# With AUDIT_RECORDS=<file>, an answer it could read also goes there: the records
+# of brew_findings, plus a line "I" when brew could not scan every formula it
+# should have. No file means no answer. bin/brew-vulnerability-alert reads it,
+# because a finding, a failed check and an incomplete one can all exit 1.
 #
 # Exit 0: every source was checked and found nothing. Exit 1: a finding, a
 # source whose answer could not be read or that said it was incomplete, or no
@@ -108,6 +110,11 @@ brew_open_count() { jq -r '[.findings[] | select(.vulnerabilities | length > 0)]
 brew_skipped() {
   jq -r "$clean_def"'.skipped_formulae // [] | if type == "array" then .[] | clean else empty end'
 }
+# "I" when brew names formulae it failed to scan. Not .complete: that is false
+# on every machine with a skipped formula, which is every machine.
+brew_unscanned() {
+  jq -r 'if ((.unscanned_formulae // []) | length) + ((.outdated_without_sbom // []) | length) > 0 then "I" else empty end'
+}
 
 sev_colour() {
   case $1 in
@@ -178,8 +185,15 @@ check_brew() {
   fi
   skipped=$(brew_skipped <<<"$json" | paste -sd ' ' - || true)
 
+  if [ -n "${AUDIT_RECORDS:-}" ]; then
+    # Moved into place whole, so half a list is never read as the full one.
+    if ! { { [ -z "$records" ] || printf '%s\n' "$records"; } && brew_unscanned <<<"$json"; } >"$work/records" ||
+      ! mv "$work/records" "$AUDIT_RECORDS"; then
+      echo "  ${red}✗ could not write $AUDIT_RECORDS${off}"
+      return 1
+    fi
+  fi
   if [ -n "$records" ]; then
-    [ -z "${AUDIT_RECORDS:-}" ] || printf '%s\n' "$records" >"$AUDIT_RECORDS" || return 1
     render_brew "$records"
     show_skipped "$skipped"
     echo "  ${bold}next${off}"

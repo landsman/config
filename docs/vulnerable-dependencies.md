@@ -26,22 +26,30 @@ changed output format — or a machine where no source could be checked is a
 failure, never a pass. The script itself exits 1 for those and 2 for a usage
 error; through `make` both are make's own 2.
 
-On macOS a stowed LaunchAgent, `local.brew-vulnerability-alert`, runs it daily
-at 10:00 through `bin/brew-vulnerability-alert/brew-vulnerability-alert.sh`. A
-new vulnerability raises a notification, and one that `brew upgrade` can fix
+On macOS a stowed LaunchAgent, `local.brew-vulnerability-alert`, runs it at login
+and daily at 10:00 through
+[`bin/brew-vulnerability-alert`](../bin/brew-vulnerability-alert/brew-vulnerability-alert.sh).
+A new vulnerability raises a notification, and one that `brew upgrade` can fix
 also opens Homebrew's own app in the background. What was already reported stays
-quiet; a check that could not run is reported once, until it works again. The
-full answer is in `~/Library/Logs/brew-vulnerability-alert.log`.
+quiet; a check that could not run, or not completely, is reported once, until it
+works again. The last run is in `~/Library/Logs/brew-vulnerability-alert.log`.
 
-The notifications come from a small app the script builds with Homebrew's icon,
-and clicking one opens Homebrew. **Allow "Homebrew alerts" to notify when macOS
-asks**, the first time.
+The notifications come from "Homebrew alerts", a small app the script builds with
+Homebrew's icon. **Allow it when macOS asks, then click one of its
+notifications**: it opens Homebrew, and tells the script they arrive. Until then
+each alert is also sent the plain way, with Script Editor's icon, because macOS
+does not say when it drops one.
 
-launchd loads it at the next login after `make stow`; to start it at once:
+launchd loads the job at the next login after `make stow`. To start it at once,
+and to stop it until the next login:
 
 ```bash
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.brew-vulnerability-alert.plist
+launchctl bootout gui/$(id -u)/local.brew-vulnerability-alert
 ```
+
+After a change to the plist run both, `bootout` first. To be rid of it, remove its
+symlink from `os/macos/Library/LaunchAgents` and `make restow`.
 
 Today the one source is Homebrew: `brew vulns` (Homebrew 7 and later) — trivy
 has no Homebrew support. What it covers and what it does not:

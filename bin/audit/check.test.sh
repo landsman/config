@@ -238,6 +238,19 @@ for arg in --help -h bogus; do
   [ "$code" = 2 ] || fail "argument '$arg' is usage, exit $code"
 done
 
+# --- AUDIT_RECORDS ---------------------------------------------------------
+
+export AUDIT_RECORDS="$tmp/records"
+run 1 "$finding"; expect 1 "records do not change the verdict"
+[ "$(grep -c '^V' "$tmp/records")" = 3 ] || fail "the findings are recorded: $(cat "$tmp/records")"
+grep -q '^I' "$tmp/records" && fail "a complete answer is not marked incomplete"
+run 0 "$clean"; [ -e "$tmp/records" ] && [ ! -s "$tmp/records" ] || fail "a clean answer is an empty file"
+run 1 '{"findings": [], "unscanned_formulae": {"libfoo": "resolution_error"}}'
+[ "$(cat "$tmp/records")" = I ] || fail "an incomplete answer is marked: $(cat "$tmp/records")"
+rm "$tmp/records"; run 1 'not json'; [ ! -e "$tmp/records" ] || fail "no answer leaves no file"
+AUDIT_RECORDS="$tmp/none/records" run 1 "$finding"; expect 1 "an unwritable file fails"; has 'could not write' "and says so"
+unset AUDIT_RECORDS
+
 # --- colour -----------------------------------------------------------------
 
 # Plain when piped (every run above), coloured only when asked for or on a terminal.
