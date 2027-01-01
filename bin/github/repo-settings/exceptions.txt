@@ -1,0 +1,19 @@
+# Repositories that repo-settings.sh treats differently. One per line:
+#
+#   <owner/repo> <exception>...
+#
+#   open-pulls   anyone may open a pull request
+#   write-token  GITHUB_TOKEN keeps write access
+#
+# A repo that is not here gets the strict setting, a new one included.
+
+landsman/adminer-desktop   open-pulls
+landsman/ares-api-java     open-pulls
+landsman/bank-java         open-pulls
+landsman/creditas-api-java open-pulls
+landsman/eet-client        open-pulls
+landsman/fio-api-java      open-pulls
+landsman/moneta-api-java   open-pulls
+# write-token: maven-publish.yml publishes without a permissions block, drop it
+# once it says `packages: write`.
+landsman/typeid-hibernate  open-pulls write-token
