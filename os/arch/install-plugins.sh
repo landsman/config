@@ -78,7 +78,8 @@ clone_plugin() {  # clone_plugin <id> <folder in $PACKAGED_DIR>
 		echo "$id: $PATCHES_DIR/$id.patch no longer fits the packaged $2 - left alone" >&2
 		exit 1
 	fi
-	if diff -r "$stage" "$dir" >/dev/null 2>&1; then
+	# git's diff, as diffutils is not on every Arch (the CI container has none).
+	if [ -d "$dir" ] && git diff --no-index --no-ext-diff --quiet "$stage" "$dir"; then
 		rm -rf "$stage"
 		return 0
 	fi
