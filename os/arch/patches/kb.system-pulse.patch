@@ -1,16 +1,18 @@
-kb.system-pulse: a separator setting for the bar label, GB for memory, no right click
+kb.system-pulse: a separator setting for the bar label, GB for memory, a fixed width, no right click
 
 The label is joined with a hard-coded space and memory reads "10.4G" / "GiB".
 This adds `"separator"` to the widget's shell.json entry (default " ", so the
 plugin looks as upstream until it is set) and spells memory as GB throughout.
-Right click does nothing: upstream it toggles icon-only mode, which hides the
-icon as well, so the widget vanishes from the bar and stays gone.
+CPU and memory are padded to a fixed width, so a digit more or less does not
+shift the rest of the bar.
+Right click does nothing: upstream it toggles icon-only mode, but the icon is an
+empty string, so the widget vanishes from the bar and stays gone.
 
 Base: KabirBhattarai/omarchy-system-pulse@d12eb18
 Applied by ../install-plugins.sh (make omarchy), which pins that commit.
 
 diff --git a/BarWidget.qml b/BarWidget.qml
-index b9dd9e6..e1cd8e7 100644
+index b9dd9e6..406a28e 100644
 --- a/BarWidget.qml
 +++ b/BarWidget.qml
 @@ -23,6 +23,7 @@ BarWidget {
@@ -21,12 +23,14 @@ index b9dd9e6..e1cd8e7 100644
  
    // ---- Sampled state -------------------------------------------------------
    property var lastProbe: null          // latest parsed sysprobe snapshot
-@@ -72,18 +73,18 @@ BarWidget {
+@@ -71,19 +72,19 @@ BarWidget {
+ 
    readonly property var labelParts: {
      var parts = []
-     if (root.cpuPctValue >= 0 && root.showCpu) parts.push(Math.round(root.cpuPctValue) + "%")
+-    if (root.cpuPctValue >= 0 && root.showCpu) parts.push(Math.round(root.cpuPctValue) + "%")
 -    if (root.totalKb > 0 && root.showRam) parts.push(Model.fmtGb(root.usedKb) + "G")
-+    if (root.totalKb > 0 && root.showRam) parts.push(Model.fmtGb(root.usedKb) + "GB")
++    if (root.cpuPctValue >= 0 && root.showCpu) parts.push((Math.round(root.cpuPctValue) + "%").padStart(4))
++    if (root.totalKb > 0 && root.showRam) parts.push(Model.fmtGb(root.usedKb).padStart(4) + "GB")
      if (primaryTemp && root.showTemp) parts.push(tempText())
      return parts
    }
@@ -43,6 +47,15 @@ index b9dd9e6..e1cd8e7 100644
        + t
        + " \u00b7 LOAD " + lastProbe.load1.toFixed(2)
    }
+@@ -93,7 +94,7 @@ BarWidget {
+   readonly property var verticalLines: {
+     if (!root.vertical) return []
+     var lines = [root.glyph]
+-    for (var i = 0; i < root.labelParts.length; i++) lines.push(root.labelParts[i])
++    for (var i = 0; i < root.labelParts.length; i++) lines.push(root.labelParts[i].trim())
+     return lines
+   }
+ 
 @@ -239,7 +240,7 @@ BarWidget {
      tooltipText: root.tooltipText
  
