@@ -12,6 +12,7 @@ The Hyprland side of whichever machine boots Arch — currently only the
 | `install-plugins.sh` | Every shell plugin this install runs, as a list `make omarchy` runs — not stowed |
 | `patches/kb.system-pulse.patch` | Separators and GB in the System Pulse bar widget — applied by that script, not stowed |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Omarchy and is not fixed here: the "lockscreen app died" flash on wake. Not stowed |
+| `patches/landsman.dock.patch` | App names in a tooltip over the dock, applied by that script to a copy of the packaged dock |
 
 ## Shell plugins: `make omarchy`
 
@@ -63,6 +64,26 @@ here and applied on top rather than stowed over it — by `make omarchy`, which
 also sets `"separator": " · "` on the widget and restarts the shell, because a
 plugin reload alone kept the old label. Made against `d12eb18`, the commit the
 list pins.
+
+## Dock: a tooltip with the app's name
+
+The packaged dock shows icons only. [omacom/omarchy#22639](https://github.com/omacom/omarchy/pull/22639)
+adds a tooltip but is still open, so `make omarchy` copies the packaged dock to
+`landsman.dock`, applies `patches/landsman.dock.patch` and enables it, which turns
+`omarchy.dock` off. The copy is generated, so change the patch, not the copy.
+
+Half of the patch is there because a cloned dock gets neither its settings nor the
+app library from the shell
+([#22137](https://github.com/omacom/omarchy/issues/22137),
+[#22164](https://github.com/omacom/omarchy/pull/22164)): it reads `shell.json` and
+runs a library itself. What is still lost is the "Launching…" message for an app
+that takes over two seconds to open.
+
+**Run `make omarchy` after an Omarchy update**, or the dock stays at the version it
+was copied from. If the patch no longer fits, the script says so and keeps the old
+copy. Once #22639 ships, run `omarchy plugin disable landsman.dock`, which brings
+the packaged dock back, then delete the copy, the patch and its two lines in
+`install-plugins.sh`.
 
 ## SSH over the tailnet: `make sshd`
 

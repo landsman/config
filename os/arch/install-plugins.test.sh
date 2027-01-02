@@ -52,13 +52,14 @@ cat >"$ROOT/bin/omarchy" <<'STUB'
 echo "omarchy $*" >>"$LOG"
 case "$1 $2" in
 	"plugin add")      git clone -q "$UPSTREAM" "$PLUGINS_DIR/t.pulse" ;;
-	"plugin list")     jq -R '{id: ., enabled: true}' <"$ENABLED" | jq -s . ;;
+	"plugin list")     { jq -R '{id: ., enabled: true}' <"$ENABLED"; ls "$PLUGINS_DIR" | jq -R '{id: ., enabled: false}'; } | jq -s . ;;
 	"plugin enable")   echo "$3" >>"$ENABLED" ;;
 	"plugin disable")  grep -vx "$3" "$ENABLED" >"$ENABLED.tmp"; mv "$ENABLED.tmp" "$ENABLED" ;;
 esac
 exit 0
 STUB
-chmod +x "$ROOT/bin/omarchy"
+printf '#!/usr/bin/env bash\necho "omarchy-shell $*" >>"$LOG"\n' >"$ROOT/bin/omarchy-shell"
+chmod +x "$ROOT/bin/omarchy" "$ROOT/bin/omarchy-shell"
 
 export PATH="$ROOT/bin:$PATH" LOG=$ROOT/log ENABLED=$ROOT/enabled UPSTREAM=$UP
 export PLUGINS_DIR=$ROOT/plugins PATCHES_DIR=$ROOT/patches SHELL_CONFIG=$ROOT/shell.json
@@ -98,6 +99,27 @@ check "and leaves that change where it was" "$(tail -1 "$DIR/manifest.json")" "m
 check "and leaves the commit where it was" "$(git -C "$DIR" rev-parse HEAD)" "$C2"
 git -C "$DIR" checkout -q -- manifest.json
 
+# == clone_plugin
+export PACKAGED_DIR=$ROOT/packaged
+mkdir -p "$PACKAGED_DIR/dock"
+printf 'one\ntwo\nthree\n' >"$PACKAGED_DIR/dock/Dock.qml"
+printf -- '--- a/Dock.qml\n+++ b/Dock.qml\n@@ -1,3 +1,3 @@\n one\n-two\n+patched\n three\n' >"$PATCHES_DIR/t.dock.patch"
+CLONE=$PLUGINS_DIR/t.dock/Dock.qml
+
+out=$(run clone_plugin t.dock dock)
+check "clones the packaged plugin, patched" "$(sed -n 2p "$CLONE")" "patched"
+check "a clone is a change" "${out##*$'\n'}" "changed=1"
+out=$(run clone_plugin t.dock dock)
+check "a clone that is up to date is left alone" "$out" "changed=0"
+echo four >>"$PACKAGED_DIR/dock/Dock.qml"
+out=$(run clone_plugin t.dock dock)
+check "an updated package rebuilds the clone" "$(tail -1 "$CLONE")" "four"
+check "and the clone is still patched" "$(sed -n 2p "$CLONE")" "patched"
+echo rewritten >"$PACKAGED_DIR/dock/Dock.qml"
+run clone_plugin t.dock dock >/dev/null 2>&1
+check "a patch that no longer fits fails" "$?" "1"
+check "and leaves the clone as it was" "$(sed -n 2p "$CLONE")" "patched"
+
 # == enable / disable
 out=$(run enable t.pulse --after omarchy.tray)
 check "enables with the placement" "$(cat "$LOG")" "omarchy plugin list --json
@@ -123,8 +145,8 @@ check "every pin is a full commit sha, not a tag or a short one" "" \
 for p in "$HERE"/patches/*.patch; do
 	[ -e "$p" ] || continue
 	id=$(basename "$p" .patch)
-	check "patches/$id.patch belongs to a git_plugin in the list" \
-		"$(echo "$list" | awk -v id="$id" '$1 == "git_plugin" && $2 == id' | wc -l | tr -d ' ')" "1"
+	check "patches/$id.patch belongs to a plugin in the list" \
+		"$(echo "$list" | awk -v id="$id" '($1 == "git_plugin" || $1 == "clone_plugin") && $2 == id' | wc -l | tr -d ' ')" "1"
 done
 
 echo

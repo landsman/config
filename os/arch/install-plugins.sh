@@ -20,6 +20,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 : "${PLUGINS_DIR:=$HOME/.config/omarchy/plugins}"
 : "${PATCHES_DIR:=$HERE/patches}"
+: "${PACKAGED_DIR:=/usr/share/omarchy/shell/plugins}"
 : "${SHELL_CONFIG:=$HOME/.config/omarchy/shell.json}"
 CHANGED=0
 
@@ -58,6 +59,40 @@ git_plugin() {  # git_plugin <id> <git-url> <full commit sha>
 		git -C "$dir" apply "$patch"
 		CHANGED=1
 	fi
+}
+
+discovered() {  # discovered <id>
+	omarchy plugin list --json | jq -e --arg id "$1" 'any(.[]; .id == $id)' >/dev/null
+}
+
+# A packaged plugin copied and patched, the patch giving the copy its id. Rebuilt
+# on every run, so after an Omarchy update the copy follows the package. It is
+# generated: an edit made in the copy is lost, it belongs in the patch.
+clone_plugin() {  # clone_plugin <id> <folder in $PACKAGED_DIR>
+	local id=$1 dir=$PLUGINS_DIR/$1 stage
+	stage=$(mktemp -d)
+	cp -RL "$PACKAGED_DIR/$2/." "$stage"
+	# The ceiling: inside a repo, git apply skips files outside its index and succeeds.
+	if ! GIT_CEILING_DIRECTORIES=$(dirname "$stage") git -C "$stage" apply "$PATCHES_DIR/$id.patch"; then
+		rm -rf "$stage"
+		echo "$id: $PATCHES_DIR/$id.patch no longer fits the packaged $2 - left alone" >&2
+		exit 1
+	fi
+	if diff -r "$stage" "$dir" >/dev/null 2>&1; then
+		rm -rf "$stage"
+		return 0
+	fi
+	echo "==> Cloning $2 as $id"
+	chmod 755 "$stage"
+	rm -rf "$dir"
+	mv "$stage" "$dir"
+	omarchy-shell shell rescanPlugins >/dev/null
+	# The scan is asynchronous, and enabling an unknown plugin fails.
+	for _ in {1..40}; do
+		discovered "$id" && break
+		sleep 0.05
+	done
+	CHANGED=1
 }
 
 enable() {  # enable <id> [placement...] — the placement is used only the first time
@@ -102,6 +137,11 @@ disable omarchy.power
 git_plugin kb.system-pulse https://github.com/KabirBhattarai/omarchy-system-pulse d12eb182b9f41a58c1d581856f94d593ba5d9888
 enable kb.system-pulse --after omarchy.tray
 setting kb.system-pulse separator ' · '
+
+# The dock, cloned and patched to name the app under the pointer. Enabling a
+# clone turns the packaged dock off.
+clone_plugin landsman.dock dock
+enable landsman.dock
 
 # == end of the list
 
