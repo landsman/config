@@ -144,6 +144,10 @@ setting kb.system-pulse separator ' · '
 clone_plugin landsman.dock dock
 enable landsman.dock
 
+# A bell that keeps past notifications, last in the bar.
+git_plugin jankeesvw.notification-center https://github.com/jankeesvw/omarchy-notification-center 64886e934478d9cf0d8c8b4cd319a79567431b8c
+enable jankeesvw.notification-center --after landsman.power
+
 # == end of the list
 
 [ "$CHANGED" -eq 1 ] || echo "plugins: nothing to do"
