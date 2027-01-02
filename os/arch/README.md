@@ -11,6 +11,7 @@ The Hyprland side of whichever machine boots Arch — currently only the
 | `.config/omarchy/plugins/landsman.power/` | The power panel, patched to count both T480 batteries — temporary, see below |
 | `install-plugins.sh` | Every shell plugin this install runs, as a list `make omarchy` runs — not stowed |
 | `patches/kb.system-pulse.patch` | Separators and GB in the System Pulse bar widget — applied by that script, not stowed |
+| [`CAVEATS.md`](CAVEATS.md) | What bites on Omarchy and is not fixed here: the "lockscreen app died" flash on wake. Not stowed |
 
 ## Shell plugins: `make omarchy`
 
