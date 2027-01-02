@@ -11,7 +11,8 @@ The Hyprland side of whichever machine boots Arch — currently only the
 | `.config/omarchy/plugins/landsman.power/` | The power panel, patched to count both T480 batteries — temporary, see below |
 | `install-plugins.sh` | Every shell plugin this install runs, as a list `make omarchy` runs — not stowed |
 | `patches/kb.system-pulse.patch` | Separators and GB in the System Pulse bar widget — applied by that script, not stowed |
-| [`CAVEATS.md`](CAVEATS.md) | What bites on Omarchy and is not fixed here: the "lockscreen app died" flash on wake. Not stowed |
+| [`CAVEATS.md`](CAVEATS.md) | What bites on Omarchy and is not fixed here: the "lockscreen app died" flash on wake, the patched dock. Not stowed |
+| `patches/landsman.dock.patch` | App names in a tooltip over the dock, applied by that script to a copy of the packaged dock |
 
 ## Shell plugins: `make omarchy`
 
@@ -63,6 +64,16 @@ here and applied on top rather than stowed over it — by `make omarchy`, which
 also sets `"separator": " · "` on the widget and restarts the shell, because a
 plugin reload alone kept the old label. Made against `d12eb18`, the commit the
 list pins.
+
+## Dock: a tooltip with the app's name
+
+The packaged dock shows icons only. [omacom/omarchy#22639](https://github.com/omacom/omarchy/pull/22639)
+adds a tooltip but is still open, so `make omarchy` copies the packaged dock to
+`landsman.dock`, applies `patches/landsman.dock.patch` and enables it, which turns
+`omarchy.dock` off. The copy is generated, so change the patch, not the copy.
+
+**Run `make omarchy` after an Omarchy update.** Why, what the copy loses and when to
+delete it are in [CAVEATS.md](CAVEATS.md#the-dock-is-a-patched-copy).
 
 ## SSH over the tailnet: `make sshd`
 

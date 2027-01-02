@@ -1,0 +1,130 @@
+omarchy.dock: the app's name in a tooltip over its icon
+
+The tooltip is the one from omacom/omarchy#22639, without its setting: name only,
+always on. The rest of Dock.qml keeps a clone working: the shell hands one no dock
+config and no app library (omacom/omarchy#22137, #22164), so pins, position and
+launching would be lost.
+
+Base: omarchy 4.6.3-1, /usr/share/omarchy/shell/plugins/dock
+Applied by ../install-plugins.sh (make omarchy) to a fresh copy of that folder.
+
+diff --git a/Dock.qml b/Dock.qml
+index 4c6ea09..31b5568 100644
+--- a/Dock.qml
++++ b/Dock.qml
+@@ -3,6 +3,7 @@ import Quickshell
+ import Quickshell.Hyprland
+ import Quickshell.Io
+ import qs.Commons
++import qs.services
+ import "DockModel.js" as DockModel
+ 
+ // An app dock: pinned apps, running apps, and a grid of every app. A floating
+@@ -16,9 +17,45 @@ Item {
+   property var shell: null
+   property var manifest: null
+ 
+-  readonly property var appLibrary: shell ? shell.appLibrary : null
+-  readonly property var dockConfig: shell && shell.shellConfig && shell.shellConfig.dock ? shell.shellConfig.dock : ({})
+-  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock ? shell.defaultsConfig.dock : ({})
++  // The shell hands a clone neither its config nor its app library, so this one
++  // reads the config files and runs a library of its own.
++  readonly property var appLibrary: ownLibrary
++  property var userConfig: null
++  property var defaultsConfig: null
++  readonly property var dockConfig: (userConfig || defaultsConfig || {}).dock || ({})
++  readonly property var defaultDockConfig: (defaultsConfig || {}).dock || ({})
++
++  AppLibrary { id: ownLibrary; shell: root.shell }
++
++  // As the shell reads it: a file it cannot use counts as none.
++  function parseConfig(raw) {
++    try {
++      var parsed = JSON.parse(raw)
++      return Util.isPlainObject(parsed) && parsed.version === 1 ? parsed : null
++    } catch (e) {
++      return null
++    }
++  }
++
++  FileView {
++    path: Quickshell.env("OMARCHY_PATH") + "/config/omarchy/shell.json"
++    blockLoading: true
++    watchChanges: true
++    printErrors: false
++    onLoaded: root.defaultsConfig = root.parseConfig(text())
++    onFileChanged: reload()
++  }
++
++  FileView {
++    path: Quickshell.env("HOME") + "/.config/omarchy/shell.json"
++    blockLoading: true
++    watchChanges: true
++    printErrors: false
++    onLoaded: root.userConfig = root.parseConfig(text())
++    onLoadFailed: root.userConfig = null
++    onFileChanged: reload()
++  }
++
+   readonly property string position: DockModel.normalizePosition(dockConfig.position)
+   readonly property bool vertical: DockModel.isVertical(position)
+   readonly property string visibility: DockModel.normalizeVisibility(dockConfig.visibility, dockConfig.autohide)
+@@ -198,6 +235,12 @@ Item {
+     return item ? DesktopEntries.byId(item.key) : null
+   }
+ 
++  // A window no desktop entry claims still has an app id.
++  function nameFor(item) {
++    var entry = entryFor(item)
++    return (entry && entry.name) || (item ? item.key : "")
++  }
++
+   function iconFor(item) {
+     var entry = entryFor(item)
+     var candidates = DockModel.iconCandidates(entry ? entry.icon : "", item ? item.key : "")
+diff --git a/DockWindow.qml b/DockWindow.qml
+index d81a2c1..6c9aa97 100644
+--- a/DockWindow.qml
++++ b/DockWindow.qml
+@@ -781,6 +781,18 @@ PanelWindow {
+       else window.dock.activate(appSlot.modelData)
+     }
+ 
++    // Opens inward of the dock, in the room the window keeps for its menus.
++    PanelToolTip {
++      visible: text !== "" && appSlot.hovered && window.contentShown && !window.menuOpen
++      text: window.dock ? window.dock.nameFor(appSlot.modelData) : ""
++      x: window.position === "left" ? appSlot.width + window.gap
++        : window.position === "right" ? -width - window.gap
++        : (appSlot.width - width) / 2
++      y: window.position === "top" ? appSlot.height + window.gap
++        : window.position === "bottom" ? -height - window.gap
++        : (appSlot.height - height) / 2
++    }
++
+     // Apps are drawn in full, running or not, and one that is starting pulses.
+     AppIcon {
+       x: window.leftInset + window.iconInset
+diff --git a/manifest.json b/manifest.json
+index 84eedf2..891accc 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -1,7 +1,7 @@
+ {
+   "schemaVersion": 1,
+-  "id": "omarchy.dock",
+-  "name": "Dock",
++  "id": "landsman.dock",
++  "name": "My Dock",
+   "version": "1.0.0",
+   "author": "Omarchy",
+   "description": "App dock shown on floating workspaces",
+@@ -10,5 +10,8 @@
+   ],
+   "entryPoints": {
+     "service": "Dock.qml"
++  },
++  "omarchy": {
++    "clonedFrom": "omarchy.dock"
+   }
+ }
