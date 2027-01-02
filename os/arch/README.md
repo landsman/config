@@ -10,7 +10,7 @@ The Hyprland side of whichever machine boots Arch — currently only the
 | `.config/hyprmon/profiles/` | Saved monitor layouts for [hyprmon](https://github.com/erans/hyprmon) |
 | `.config/omarchy/plugins/landsman.power/` | The power panel, patched to count both T480 batteries — temporary, see below |
 | `install-plugins.sh` | Every shell plugin this install runs, as a list `make omarchy` runs — not stowed |
-| `patches/kb.system-pulse.patch` | Separators and GB in the System Pulse bar widget — applied by that script, not stowed |
+| `patches/kb.system-pulse.patch` | Separators, GB and no right click in the System Pulse bar widget — applied by that script, not stowed |
 | [`CAVEATS.md`](CAVEATS.md) | What bites on Omarchy and is not fixed here: the "lockscreen app died" flash on wake, the patched dock. Not stowed |
 | `patches/landsman.dock.patch` | App names in a tooltip over the dock, applied by that script to a copy of the packaged dock |
 
@@ -58,6 +58,8 @@ CPU, memory and temperature in the bar, refreshing every 2 s. Upstream joins the
 label with a hard-coded space and writes memory as `10.4G`; the patch adds a
 `separator` setting (default a space, so unset it looks as upstream) and spells
 memory as GB — the bar reads `17% · 10.1GB · 47°`.
+It also turns off right click, which upstream collapses the widget to nothing and
+saves that in `shell.json`.
 
 The plugin is a git clone that `omarchy plugin add` owns, so the patch is kept
 here and applied on top rather than stowed over it — by `make omarchy`, which

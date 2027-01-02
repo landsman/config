@@ -1,14 +1,16 @@
-kb.system-pulse: a separator setting for the bar label, and GB for memory
+kb.system-pulse: a separator setting for the bar label, GB for memory, no right click
 
 The label is joined with a hard-coded space and memory reads "10.4G" / "GiB".
 This adds `"separator"` to the widget's shell.json entry (default " ", so the
 plugin looks as upstream until it is set) and spells memory as GB throughout.
+Right click does nothing: upstream it toggles icon-only mode, which hides the
+icon as well, so the widget vanishes from the bar and stays gone.
 
 Base: KabirBhattarai/omarchy-system-pulse@d12eb18
 Applied by ../install-plugins.sh (make omarchy), which pins that commit.
 
 diff --git a/BarWidget.qml b/BarWidget.qml
-index b9dd9e6..a1d2770 100644
+index b9dd9e6..e1cd8e7 100644
 --- a/BarWidget.qml
 +++ b/BarWidget.qml
 @@ -23,6 +23,7 @@ BarWidget {
@@ -41,6 +43,15 @@ index b9dd9e6..a1d2770 100644
        + t
        + " \u00b7 LOAD " + lastProbe.load1.toFixed(2)
    }
+@@ -239,7 +240,7 @@ BarWidget {
+     tooltipText: root.tooltipText
+ 
+     onPressed: function(b) {
+-      if (b === Qt.RightButton) root.toggleIconOnly()
++      if (b === Qt.RightButton) return
+       else if (b === Qt.MiddleButton) { if (root.bar && root.middleAction !== "") root.bar.run(root.middleAction) }
+       else root.togglePanel()
+     }
 diff --git a/Panel.qml b/Panel.qml
 index eb6dc30..45aed30 100644
 --- a/Panel.qml
