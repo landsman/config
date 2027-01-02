@@ -58,8 +58,7 @@ CPU, memory and temperature in the bar, refreshing every 2 s. Upstream joins the
 label with a hard-coded space and writes memory as `10.4G`; the patch adds a
 `separator` setting (default a space, so unset it looks as upstream) and spells
 memory as GB — the bar reads `17% · 10.1GB · 47°`.
-CPU and memory are padded to a fixed width, so a changing digit count does not
-shift the bar.
+CPU is padded to two digits, so 9% turning into 10% does not shift the bar.
 It also turns off right click, which upstream collapses the widget to nothing and
 saves that in `shell.json`.
 

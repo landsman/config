@@ -1,10 +1,10 @@
-kb.system-pulse: a separator setting for the bar label, GB for memory, a fixed width, no right click
+kb.system-pulse: a separator setting for the bar label, GB for memory, a padded CPU, no right click
 
 The label is joined with a hard-coded space and memory reads "10.4G" / "GiB".
 This adds `"separator"` to the widget's shell.json entry (default " ", so the
 plugin looks as upstream until it is set) and spells memory as GB throughout.
-CPU and memory are padded to a fixed width, so a digit more or less does not
-shift the rest of the bar.
+CPU is padded to two digits, so 9% turning into 10% does not shift the rest of
+the bar. Memory is not: it changes width rarely, and the gap showed.
 Right click does nothing: upstream it toggles icon-only mode, but the icon is an
 empty string, so the widget vanishes from the bar and stays gone.
 
@@ -12,7 +12,7 @@ Base: KabirBhattarai/omarchy-system-pulse@d12eb18
 Applied by ../install-plugins.sh (make omarchy), which pins that commit.
 
 diff --git a/BarWidget.qml b/BarWidget.qml
-index b9dd9e6..406a28e 100644
+index b9dd9e6..b34516e 100644
 --- a/BarWidget.qml
 +++ b/BarWidget.qml
 @@ -23,6 +23,7 @@ BarWidget {
@@ -29,8 +29,8 @@ index b9dd9e6..406a28e 100644
      var parts = []
 -    if (root.cpuPctValue >= 0 && root.showCpu) parts.push(Math.round(root.cpuPctValue) + "%")
 -    if (root.totalKb > 0 && root.showRam) parts.push(Model.fmtGb(root.usedKb) + "G")
-+    if (root.cpuPctValue >= 0 && root.showCpu) parts.push((Math.round(root.cpuPctValue) + "%").padStart(4))
-+    if (root.totalKb > 0 && root.showRam) parts.push(Model.fmtGb(root.usedKb).padStart(4) + "GB")
++    if (root.cpuPctValue >= 0 && root.showCpu) parts.push((Math.round(root.cpuPctValue) + "%").padStart(3))
++    if (root.totalKb > 0 && root.showRam) parts.push(Model.fmtGb(root.usedKb) + "GB")
      if (primaryTemp && root.showTemp) parts.push(tempText())
      return parts
    }
